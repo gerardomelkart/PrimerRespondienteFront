@@ -1,10 +1,12 @@
-import { Component, inject, signal, OnDestroy } from '@angular/core';
+import { Component, ElementRef, effect, viewChild, inject, signal, OnDestroy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
 import { Subscription } from 'rxjs';
 interface Catalogos { periodos:{ inicio:string;fin:string;nombre:string }[]; entidades:{id:number;nombre:string}[]; corporaciones:{codigo:string;nombre:string}[]; nacional:boolean; }
 interface Reporte { columnas:string[]; filas:string[][]; }
 @Component({selector:'app-completo',imports:[FormsModule],styleUrl:'./informes.css',styles:[`
+.barra-superior {overflow-x:auto;overflow-y:hidden}
+.barra-superior > div {height:1px}
 .pie-reporte,.opciones-pagina,.navegacion-pagina,.opciones-pagina label {display:flex;align-items:center;flex-wrap:wrap;gap:12px}
 .pie-reporte {justify-content:space-between;margin-top:16px}
 .opciones-pagina label {margin:0}.opciones-pagina select {width:auto;margin:0}
@@ -17,7 +19,10 @@ interface Reporte { columnas:string[]; filas:string[][]; }
 <label>Buscar en el reporte<input [disabled]="!catalogos()" type="search" placeholder="Folio, nombre o texto" [(ngModel)]="texto" (ngModelChange)="buscar()"></label>
 <button class="secundario" [disabled]="!reporte()?.filas?.length" (click)="exportar()">Descargar Excel</button></div></section>
 @if(mensaje()){<p role="status">{{mensaje()}}</p>}
-@if(reporte();as r){<section class="tarjeta"><h2>Seguimiento ministerial</h2><p>{{r.filas.length}} filas @if(r.filas.length){· <button type="button" class="orden-columna" (click)="pie.focus();pie.scrollIntoView({block:'end'})">Ir al final de la tabla ↓</button>}</p><div class="tabla-informe"><table><thead><tr>@for(c of r.columnas;track c;let i=$index){<th><button class="orden-columna" (click)="ordenar(i)">{{c}} {{orden===i?(desc?'▼':'▲'):'↕'}}</button></th>}</tr></thead><tbody>
+@if(reporte();as r){<section class="tarjeta"><h2>Seguimiento ministerial</h2><p>{{r.filas.length}} filas @if(r.filas.length){· <button type="button" class="orden-columna" (click)="pie.focus();pie.scrollIntoView({block:'end'})">Ir al final de la tabla ↓</button>}</p>
+<div #superior class="barra-superior" tabindex="0" role="region" aria-label="Desplazamiento horizontal del seguimiento ministerial"
+    (scroll)="sincronizar(superior, contenedor)"><div></div></div>
+<div #contenedor class="tabla-informe" (scroll)="sincronizar(contenedor, superior)"><table #tabla><thead><tr>@for(c of r.columnas;track c;let i=$index){<th><button class="orden-columna" (click)="ordenar(i)">{{c}} {{orden===i?(desc?'▼':'▲'):'↕'}}</button></th>}</tr></thead><tbody>
 @for(f of r.filas.slice(pagina*tamano,(pagina+1)*tamano);track $index){<tr>@for(v of f;track $index){<td>{{v || '—'}}</td>}</tr>}</tbody></table></div>
 <nav #pie tabindex="-1" class="pie-reporte" aria-label="Paginación del seguimiento ministerial">
 <div class="opciones-pagina"><span>{{r.filas.length ? pagina*tamano+1 : 0}}–{{finPagina}} de {{r.filas.length}} filas</span>
@@ -26,6 +31,31 @@ interface Reporte { columnas:string[]; filas:string[][]; }
 <span aria-live="polite">Página {{pagina+1}} de {{paginas}}</span>
 <button class="secundario" [disabled]="pagina+1>=paginas" (click)="pagina=pagina+1">Siguiente</button></div></nav></section>}`})
 export class CompletoPage implements OnDestroy {
+    private superior = viewChild<ElementRef<HTMLDivElement>>('superior');
+    private contenedor = viewChild<ElementRef<HTMLDivElement>>('contenedor');
+    private tabla = viewChild<ElementRef<HTMLTableElement>>('tabla');
+
+    private observarAncho = effect(onCleanup => {
+        const superior = this.superior()?.nativeElement;
+        const contenedor = this.contenedor()?.nativeElement;
+        const tabla = this.tabla()?.nativeElement;
+        if (!superior || !contenedor || !tabla) return;
+
+        const pista = superior.firstElementChild as HTMLElement;
+        const observador = new ResizeObserver(() => {
+            pista.style.width = contenedor.scrollWidth + 'px';
+            superior.hidden = contenedor.scrollWidth <= contenedor.clientWidth;
+            this.sincronizar(contenedor, superior);
+        });
+        observador.observe(tabla);
+        observador.observe(contenedor);
+        onCleanup(() => observador.disconnect());
+    });
+
+    sincronizar(origen: HTMLElement, destino: HTMLElement) {
+        if (destino.scrollLeft !== origen.scrollLeft) destino.scrollLeft = origen.scrollLeft;
+    }
+
     private http=inject(HttpClient); private peticion?:Subscription;
     catalogos=signal<Catalogos|null>(null); reporte=signal<Reporte|null>(null); mensaje=signal('');
     anio='';inicio='';entidad='';pagina=0;tamano=20;orden=-1;desc=false;
