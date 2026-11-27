@@ -42,6 +42,6 @@
     <h2 id="titulo-acuse">Acuse de entrega · {{folio}}</h2>
     @if(mensajePdf()) { <p role="status">{{mensajePdf()}}</p> }
     @if(pdf(); as documento) { <iframe [src]="documento" title="Acuse de entrega"></iframe> }
-    <div class="acciones">@if(pdf()) { <a [href]="url" [download]="'Acuse_'+folio+'.pdf'">Descargar PDF</a> }
+    <div class="acciones">@if(pdf()) { <a class="primario descargar-acuse" [href]="url" [download]="'Acuse_'+folio+'.pdf'"><i class="fa-solid fa-file-pdf" aria-hidden="true"></i> Descargar PDF</a> }
         <button class="secundario" (click)="modal.close()">Cerrar</button></div>
 </dialog>

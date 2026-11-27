@@ -12,7 +12,21 @@
         <h2>Filtros de consulta</h2>
         <div class="filtros-informe">
             <div><label for="anioInforme">Año</label><select id="anioInforme" name="anio" [(ngModel)]="anio" (ngModelChange)="cambiarAnio()" [disabled]="ocupado() || exportando()">@for(a of anios; track a) { <option [value]="a">{{ a }}</option> }</select></div>
-            <div><label for="periodoInforme">Periodo de entrega</label><select id="periodoInforme" name="periodo" [(ngModel)]="periodo" (ngModelChange)="cambiarFiltros()" [disabled]="ocupado() || exportando()"><option value="">Todos los periodos del año</option>@for(p of periodos; track p.inicio) { <option [value]="p.inicio.slice(0, 10) + '|' + p.fin.slice(0, 10)">{{ p.nombre }}</option> }</select></div>
+            <div><label for="mesInforme">Mes</label>
+                <select id="mesInforme" [(ngModel)]="mes" (ngModelChange)="cambiarFiltros()" [disabled]="ocupado() || exportando()">
+                    <option value="">Todos los meses</option>@for(m of meses; track m) { <option [value]="m">{{ nombresMes[m-1] }}</option> }
+                </select>
+            </div>
+            <div><label for="quincenaInforme">Quincena</label>
+                <select id="quincenaInforme" [(ngModel)]="quincena" (ngModelChange)="cambiarFiltros()" [disabled]="ocupado() || exportando()">
+                    <option value="">Ambas quincenas</option><option value="1">Primera quincena</option><option value="2">Segunda quincena</option>
+                </select>
+            </div>
+            <div><label for="idUsuarioInforme">Usuario</label>
+                <select id="idUsuarioInforme" [(ngModel)]="idUsuario" (ngModelChange)="cambiarFiltros()" [disabled]="ocupado() || exportando()">
+                    <option value="">Todos los de mi acceso</option>@for(u of opciones()?.usuarios ?? []; track u.id) { <option [value]="u.id">{{ u.usuario }}</option> }
+                </select>
+            </div>
             @if(opciones()?.acceso?.puedeElegirCorporacion)
             {
             <div><label for="corporacionInforme">Corporación</label><select id="corporacionInforme" name="corporacion" [(ngModel)]="corporacion" (ngModelChange)="cambiarFiltros()" [disabled]="ocupado() || exportando() || !opciones()?.acceso?.puedeElegirCorporacion">@if(opciones()?.acceso?.puedeElegirCorporacion) { <option value="">Todas las de mi acceso</option> }@for(c of opciones()?.corporaciones ?? []; track c.codigo) { <option [value]="c.codigo">{{ c.nombre }}</option> }</select></div>

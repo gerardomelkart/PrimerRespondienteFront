@@ -26,6 +26,7 @@ interface Entrega {
         dialog { width: min(900px, 92vw); border: 0; border-radius: 12px; padding: 24px; }
         dialog::backdrop { background: #14202db3; }
         iframe { display: block; width: 100%; height: 65vh; border: 0; margin: 12px 0; }
+        .descargar-acuse {display:inline-flex; align-items:center; gap:8px; text-decoration:none;}
         .acciones { display: flex; justify-content: flex-end; gap: 12px; align-items: center; }
     `]
 })

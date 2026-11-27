@@ -22,6 +22,7 @@ interface Opciones
 {
     acceso: { puedeElegirCorporacion: boolean; puedeElegirEntidad: boolean; corporacion: string | null; entidad: number | null };
     periodos: { inicio: string; fin: string; nombre: string }[];
+    usuarios: { id: number; usuario: string }[];
     corporaciones: { codigo: string; nombre: string }[];
     entidades: { id: number; nombre: string }[];
 }
@@ -46,7 +47,10 @@ export class InformesPage
     descendente = true;
     ordenResumen = 'PeriodoInicio';
     descendenteResumen = true;
-    periodo = '';
+    mes = '';
+    quincena = '';
+    idUsuario = '';
+    readonly nombresMes = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
     corporacion = '';
     entidad = '';
     tamano = 25;
@@ -93,7 +97,8 @@ export class InformesPage
 
     get anios() { return [...new Set((this.opciones()?.periodos ?? []).map(p => p.inicio.slice(0, 4)))].sort().reverse(); }
     get periodos() { return (this.opciones()?.periodos ?? []).filter(p => p.inicio.startsWith(this.anio)); }
-    cambiarAnio() { this.periodo = ''; this.cambiarFiltros(); }
+    get meses() { return [...new Set(this.periodos.map(p => Number(p.inicio.slice(5, 7))))].sort((a,b) => a-b); }
+    cambiarAnio() { this.mes = ''; this.quincena = ''; this.cambiarFiltros(); }
     ordenar(columna: string, resumen = false)
     {
         if(resumen) { this.descendenteResumen = this.ordenResumen === columna ? !this.descendenteResumen : false; this.ordenResumen = columna; }
@@ -116,11 +121,9 @@ export class InformesPage
     {
         let parametros = new HttpParams().set('pagina', pagina).set('tamano', this.tamano).set('orden', this.orden).set('descendente', this.descendente).set('ordenResumen', this.ordenResumen).set('descendenteResumen', this.descendenteResumen);
         if(this.anio) parametros = parametros.set('anio', this.anio);
-        if(this.periodo)
-        {
-            const [inicio, fin] = this.periodo.split('|');
-            parametros = parametros.set('inicio', inicio).set('fin', fin);
-        }
+        if(this.mes) parametros = parametros.set('mes', this.mes);
+        if(this.quincena) parametros = parametros.set('quincena', this.quincena);
+        if(this.idUsuario) parametros = parametros.set('idUsuario', this.idUsuario);
         if(this.corporacion) parametros = parametros.set('corporacion', this.corporacion);
         if(this.entidad) parametros = parametros.set('entidad', this.entidad);
         return parametros;
