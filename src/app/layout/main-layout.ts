@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { AccesoUsuario, Usuario } from '../core/models/modelos';
 import { SessionService } from '../core/services/session.service';
 import { ReaperturasPage } from '../pages/usuarios/reaperturas';
+import { HistorialPage } from '../pages/historial/historial';
 import { InicioPage } from '../pages/inicio/inicio';
 import { CargaPage } from '../pages/carga/carga';
 import { UsuariosPage } from '../pages/usuarios/usuarios';
@@ -11,7 +12,7 @@ import { InformesPage } from '../pages/informes/informes';
 
 @Component({
     selector: 'app-main-layout',
-    imports: [FormsModule, InicioPage, CargaPage, UsuariosPage, InformesPage, FiscaliasPage, ReaperturasPage],
+    imports: [FormsModule, InicioPage, CargaPage, UsuariosPage, InformesPage, FiscaliasPage, ReaperturasPage, HistorialPage],
     templateUrl: './main-layout.html',
     styleUrl: './main-layout.css'
 })
@@ -19,7 +20,7 @@ export class MainLayout
 {
     readonly session = inject(SessionService);
     private readonly elemento = inject<ElementRef<HTMLElement>>(ElementRef);
-    pagina: 'inicio' | 'carga' | 'reporte-primer-respondiente' | 'reporte-completo' | 'usuarios' | 'fiscalias' | 'reaperturas' = 'inicio';
+    pagina: 'historial' | 'inicio' | 'carga' | 'reporte-primer-respondiente' | 'reporte-completo' | 'usuarios' | 'fiscalias' | 'reaperturas' = 'inicio';
     desplegable: 'informes' | 'cuenta' | null = null;
     menuAbierto = false;
     readonly cambiandoAcceso = signal(false);
@@ -39,7 +40,7 @@ export class MainLayout
 
     get esInforme()
     {
-        return this.pagina === 'reporte-primer-respondiente' || this.pagina === 'reporte-completo';
+        return this.pagina === 'historial' || this.pagina === 'reporte-primer-respondiente' || this.pagina === 'reporte-completo';
     }
 
     descripcionAcceso(acceso: AccesoUsuario)
@@ -107,6 +108,7 @@ export class MainLayout
     {
         switch(this.pagina)
         {
+            case 'historial': return 'Historial de cargas';
             case 'carga': return 'Integrar información';
             case 'reporte-primer-respondiente': return 'Reporte primer respondiente';
             case 'reporte-completo': return 'Reporte completo';

@@ -1,0 +1,47 @@
+<h1>Historial de cargas</h1>
+<section class="tarjeta">
+    <h2>Entregas confirmadas vigentes</h2>
+    <div class="filtros-informe">
+        @if(administrador) {
+            <label>Usuario<select [ngModel]="usuario()" (ngModelChange)="usuario.set($event); pagina.set(0)">
+                <option value="">Todos los usuarios</option>
+                @for(u of usuarios(); track u) { <option [value]="u">{{u}}</option> }
+            </select></label>
+        }
+        <label>Buscar carga<input type="search" placeholder="Folio, usuario o módulo" [ngModel]="texto()" (ngModelChange)="texto.set($event); pagina.set(0)"></label>
+    </div>
+    @if(estado()) { <p role="status">{{estado()}}</p> }
+    @else if(!filtradas().length) { <p>No hay entregas para esta consulta.</p> }
+    @else {
+        <div class="tabla-informe"><table>
+            <thead><tr>
+                @for(c of columnas; track c[0]) {
+                    <th scope="col" [attr.aria-sort]="columna()===c[0] ? (sentido()===1?'ascending':'descending') : null">
+                        <button class="orden-columna" (click)="ordenar(c[0])">{{c[1]}} {{columna()===c[0] ? (sentido()===1?'▲':'▼') : '↕'}}</button>
+                    </th>
+                }
+                <th scope="col">Acuse</th>
+            </tr></thead>
+            <tbody>@for(f of visibles(); track f.folio) {
+                <tr><td>{{f.fecha | date:'dd/MM/yyyy HH:mm':'-0600'}}</td><td>{{f.usuario}}</td><td>{{f.modulo}}</td>
+                <td>{{f.inicio.slice(0,10).split('-').reverse().join('/')}} al {{f.fin.slice(0,10).split('-').reverse().join('/')}}</td>
+                <td>{{f.folio}}</td><td>{{f.registros}}</td><td><button class="secundario" (click)="abrir(f)">Ver acuse</button></td></tr>
+            }</tbody>
+        </table></div>
+        <nav class="paginas-informe" aria-label="Paginación de cargas">
+            <label>Filas por página <select [ngModel]="tamano()" (ngModelChange)="tamano.set($event); pagina.set(0)">
+                @for(n of [10,20,50,100]; track n) { <option [ngValue]="n">{{n}}</option> }
+            </select></label>
+            <button class="secundario" [disabled]="!pagina()" (click)="pagina.set(pagina()-1)">Anterior</button>
+            <span>Página {{pagina()+1}} de {{paginas()}}</span>
+            <button class="secundario" [disabled]="pagina()+1>=paginas()" (click)="pagina.set(pagina()+1)">Siguiente</button>
+        </nav>
+    }
+</section>
+<dialog #modal aria-labelledby="titulo-acuse" (close)="liberar()">
+    <h2 id="titulo-acuse">Acuse de entrega · {{folio}}</h2>
+    @if(mensajePdf()) { <p role="status">{{mensajePdf()}}</p> }
+    @if(pdf(); as documento) { <iframe [src]="documento" title="Acuse de entrega"></iframe> }
+    <div class="acciones">@if(pdf()) { <a [href]="url" [download]="'Acuse_'+folio+'.pdf'">Descargar PDF</a> }
+        <button class="secundario" (click)="modal.close()">Cerrar</button></div>
+</dialog>

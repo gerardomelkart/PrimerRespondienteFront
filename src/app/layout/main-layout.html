@@ -29,6 +29,9 @@
                     @if(desplegable === 'informes')
                     {
                         <div id="menu-informes" class="nav-panel">
+                            @if(puedeCargar || puedeFiscalias) {
+                                <button type="button" [class.selected]="pagina === 'historial'" (click)="navegar('historial')"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> Historial de cargas</button>
+                            }
                             @if(usuario.rol !== 'FISCALIA')
                             {
                                 <button type="button" [class.selected]="pagina === 'reporte-primer-respondiente'" [attr.aria-current]="pagina === 'reporte-primer-respondiente' ? 'page' : null" (click)="navegar('reporte-primer-respondiente')">
@@ -86,6 +89,7 @@
 
     <main class="contenido">
         <div class="ruta">Eficiencia Ministerial <span>/</span> Primer Respondiente <span>/</span> {{ tituloPagina }}</div>
+        @if(pagina === 'historial' && (puedeCargar || puedeFiscalias)) { <app-historial /> }
         @if(pagina === 'inicio') { <app-inicio (ir)="navegar($event)" /> }
         @if(pagina === 'fiscalias' && puedeFiscalias) { <app-fiscalias /> }
         @if(pagina === 'carga' && puedeCargar) { <app-carga /> }
