@@ -14,30 +14,63 @@ interface EntregaPendiente {
 @Component({
     selector: 'app-pendientes-rnd',
     imports: [FormsModule],
+    styleUrl: '../carga/carga.css',
+    styles: [`
+        .entrega { display:flex; align-items:end; gap:16px; flex-wrap:wrap; }
+        .entrega > div { flex:1 1 320px; min-width:0; }
+        .entrega select { width:100%; }
+        .paso-archivo { margin-top:24px; }
+        .arrastre { margin:16px 0; }
+        .arrastre input[hidden] { display:none; }
+        .accion-cruce { display:flex; justify-content:flex-end; }
+    `],
     template: `
         <h1>Pendientes RND</h1>
-        <section class="tarjeta">
-            <h2>Registros no localizados</h2>
-            <p>Selecciona una entrega y descarga sus pendientes. Puedes corregir el folio, el nombre o la fecha de detención, o volver a subir el mismo Excel para intentar el cruce otra vez. Conserva todas las filas y sus referencias.</p>
-            <p role="status">{{ mensaje() }}</p>
-            @if(entregas().length) {
-                <label for="entrega-rnd">Entrega</label>
-                <select id="entrega-rnd" [(ngModel)]="seleccion" (ngModelChange)="archivo.value=''; guardado=undefined" [disabled]="ocupado()">
-                    <option [ngValue]="undefined">Selecciona una entrega</option>
-                    @for(e of entregas(); track e.id) {
-                        <option [ngValue]="e">{{e.folio}} · {{e.institucion}} · {{e.inicio.slice(0,10)}} al {{e.fin.slice(0,10)}} · {{e.pendientes}} pendientes</option>
-                    }
-                </select>
-                <p><button class="secundario" type="button" [disabled]="!seleccion || ocupado()" (click)="descargar()">
-                    <i class="fa-solid fa-file-excel" aria-hidden="true"></i> Descargar pendientes
-                </button></p>
-                <label for="archivo-rnd">Excel de pendientes</label>
-                <input id="archivo-rnd" #archivo type="file" accept=".xlsx" [disabled]="!seleccion || ocupado()" (change)="guardado = archivo.files?.[0]">
-                <button class="primario" type="button" [disabled]="!seleccion || !guardado || ocupado()" (click)="cruzar(archivo)">
-                    Volver a buscar en RND
-                </button>
+        <p class="muted">Corrige los registros no localizados o vuelve a intentar el cruce con los mismos datos.</p>
+        @if(mensaje()) { <p class="aviso" role="status">{{ mensaje() }}</p> }
+        @if(entregas().length) {
+            <section class="tarjeta">
+                <h2>1. Descarga los pendientes</h2>
+                <div class="entrega">
+                    <div>
+                        <label for="entrega-rnd">Entrega</label>
+                        <select id="entrega-rnd" [(ngModel)]="seleccion" (ngModelChange)="guardado=undefined" [disabled]="ocupado()">
+                            <option [ngValue]="undefined">Selecciona una entrega</option>
+                            @for(e of entregas(); track e.id) {
+                                <option [ngValue]="e">{{e.folio}} · {{e.institucion}} · {{e.inicio.slice(0,10)}} al {{e.fin.slice(0,10)}} · {{e.pendientes}} pendientes</option>
+                            }
+                        </select>
+                    </div>
+                    <button class="primario" type="button" [disabled]="!seleccion || ocupado()" (click)="descargar()">
+                        <i class="fa-solid fa-file-excel" aria-hidden="true"></i> Descargar Excel
+                    </button>
+                </div>
+            </section>
+            @if(seleccion) {
+                <section class="tarjeta paso-archivo">
+                    <h2>2. Vuelve a buscar en RND</h2>
+                    <p class="muted">Si hace falta, corrige el folio, nombre o fecha de detención. Conserva todas las filas y sus referencias.</p>
+                    <div class="arrastre" [class.con-archivo]="guardado" [class.arrastrando]="arrastrando"
+                        (dragover)="$event.preventDefault(); arrastrando=!ocupado()" (dragleave)="arrastrando=false" (drop)="soltar($event)">
+                        <i class="fa-solid" [class.fa-file-excel]="guardado" [class.fa-cloud-arrow-up]="!guardado" aria-hidden="true"></i>
+                        <strong>{{ guardado?.name || 'Arrastra aquí el Excel de pendientes' }}</strong>
+                        <span>Formato .xlsx</span>
+                        <input #archivo hidden type="file" accept=".xlsx" aria-label="Excel de pendientes"
+                            (change)="seleccionar(archivo.files?.[0]); archivo.value=''" [disabled]="ocupado()">
+                        <button class="secundario" type="button" (click)="archivo.click()" [disabled]="ocupado()">
+                            {{ guardado ? 'Cambiar archivo' : 'Seleccionar archivo' }}
+                        </button>
+                    </div>
+                    <div class="accion-cruce">
+                        <button class="primario" type="button" [disabled]="!guardado || ocupado()" (click)="cruzar()">
+                            <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Volver a buscar en RND
+                        </button>
+                    </div>
+                </section>
             }
-        </section>
+        } @else if(ocupado()) {
+            <p role="status">Consultando entregas…</p>
+        }
     `
 })
 export class PendientesRndPage {
@@ -48,6 +81,23 @@ export class PendientesRndPage {
     readonly mensaje = signal('');
     seleccion?: EntregaPendiente;
     guardado?: File;
+    arrastrando = false;
+
+    seleccionar(archivo?: File) {
+        if(this.ocupado() || !archivo) return;
+        if(!archivo.name.toLowerCase().endsWith('.xlsx')) {
+            this.mensaje.set('Selecciona un archivo en formato .xlsx.');
+            return;
+        }
+        this.guardado = archivo;
+        this.mensaje.set('');
+    }
+
+    soltar(evento: DragEvent) {
+        evento.preventDefault();
+        this.arrastrando = false;
+        this.seleccionar(evento.dataTransfer?.files[0]);
+    }
 
     constructor() { this.cargar(); }
 
@@ -88,8 +138,8 @@ export class PendientesRndPage {
         });
     }
 
-    cruzar(input: HTMLInputElement) {
-        const archivo = input.files?.[0];
+    cruzar() {
+        const archivo = this.guardado;
         if(!archivo || !this.seleccion) return;
         const datos = new FormData();
         datos.append('archivo', archivo);
@@ -97,7 +147,6 @@ export class PendientesRndPage {
         this.mensaje.set('Buscando pendientes en RND…');
         this.http.post<{ localizados: number; pendientes: number }>(this.ruta + '/' + this.seleccion.id + '/cruzar', datos).subscribe({
             next: resultado => {
-                input.value = '';
                 this.guardado = undefined;
                 this.cargar('Localizados: ' + resultado.localizados + ' · Aún pendientes: ' + resultado.pendientes);
             },
