@@ -14,12 +14,12 @@
                 @if(puedeCargar)
                 {
                     <button type="button" class="nav-link" [class.active]="pagina === 'carga'" [attr.aria-current]="pagina === 'carga' ? 'page' : null" (click)="navegar('carga')">
-                        <i class="fa-solid fa-upload" aria-hidden="true"></i> Carga de información
+                        <i class="fa-solid fa-upload" aria-hidden="true"></i> {{ usuario.rol === 'SUPER_USUARIO' ? 'Carga Primer Respondiente' : 'Carga de información' }}
                     </button>
                 }
                 @if(puedeFiscalias)
                 {
-                    <button type="button" class="nav-link" [class.active]="pagina === 'fiscalias'" (click)="navegar('fiscalias')"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Plantilla de fiscalías</button>
+                    <button type="button" class="nav-link" [class.active]="pagina === 'fiscalias'" (click)="navegar('fiscalias')"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> {{ usuario.rol === 'SUPER_USUARIO' ? 'Carga Fiscalía' : 'Carga de información' }}</button>
                 }
                 <div class="nav-desplegable">
                     <button id="boton-informes" type="button" class="nav-link" [class.active]="esInforme" [attr.aria-expanded]="desplegable === 'informes'" aria-controls="menu-informes" (click)="alternar('informes')">
