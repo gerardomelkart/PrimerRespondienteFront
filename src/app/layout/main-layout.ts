@@ -28,13 +28,30 @@ export class MainLayout
         return this.usuario.rol === 'SUPER_USUARIO' || this.usuario.rol === 'CONSULTA';
     }
 
+    readonly filtrosTablero = { anio: '', mes: '', quincena: '', entidad: '', usuario: '' };
+    readonly mesesTablero = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+        'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+    readonly catalogoTablero = signal<{ anios: number[]; entidades: { id: number; nombre: string }[];
+        usuarios: { id: number; nombre: string }[] } | null>(null);
+
+    cargarFiltrosTablero() {
+        this.catalogoTablero.set(null);
+        Object.assign(this.filtrosTablero, { anio: '', mes: '', quincena: '', entidad: '', usuario: '' });
+        const acceso = this.usuario.idAcceso;
+        this.http.get<NonNullable<ReturnType<typeof this.catalogoTablero>>>('api/informes/completo/tablero-presidencial/filtros').subscribe({
+            next: catalogo => { if(this.session.sesion()?.usuario.idAcceso === acceso) this.catalogoTablero.set(catalogo); },
+            error: () => { this.mensajeTablero.set('No fue posible cargar los filtros del tablero.'); }
+        });
+    }
+
     descargarTablero() {
         if(!this.puedeDescargarTablero || this.descargandoTablero()) return;
         this.desplegable = null;
         this.menuAbierto = false;
         this.descargandoTablero.set(true);
         this.mensajeTablero.set('Generando Tablero Presidencial…');
-        this.http.get('api/informes/completo/tablero-presidencial', { responseType: 'blob' }).subscribe({
+        this.http.get('api/informes/completo/tablero-presidencial', { responseType: 'blob', params: Object.fromEntries(
+            Object.entries(this.filtrosTablero).filter(([, valor]) => valor !== '')) }).subscribe({
             next: archivo => {
                 const url = URL.createObjectURL(archivo);
                 const enlace = document.createElement('a');
@@ -54,7 +71,7 @@ export class MainLayout
 
     readonly session = inject(SessionService);
     private readonly elemento = inject<ElementRef<HTMLElement>>(ElementRef);
-    pagina: 'pendientes-rnd' | 'historial' | 'inicio' | 'carga' | 'reporte-primer-respondiente' | 'reporte-completo' | 'usuarios' | 'fiscalias' | 'reaperturas' = 'inicio';
+    pagina: 'reportes-excel' | 'pendientes-rnd' | 'historial' | 'inicio' | 'carga' | 'reporte-primer-respondiente' | 'reporte-completo' | 'usuarios' | 'fiscalias' | 'reaperturas' = 'inicio';
     desplegable: 'informes' | 'cuenta' | null = null;
     menuAbierto = false;
     readonly cambiandoAcceso = signal(false);
@@ -74,7 +91,7 @@ export class MainLayout
 
     get esInforme()
     {
-        return this.pagina === 'historial' || this.pagina === 'reporte-primer-respondiente' || this.pagina === 'reporte-completo';
+        return this.pagina === 'reportes-excel' || this.pagina === 'historial' || this.pagina === 'reporte-primer-respondiente' || this.pagina === 'reporte-completo';
     }
 
     descripcionAcceso(acceso: AccesoUsuario)
@@ -146,6 +163,7 @@ export class MainLayout
             case 'pendientes-rnd': return 'Pendientes RND';
             case 'carga': return 'Integrar información';
             case 'reporte-primer-respondiente': return 'Reporte primer respondiente';
+            case 'reportes-excel': return 'Reportes Excel';
             case 'reporte-completo': return 'Reporte completo';
             case 'fiscalias': return 'Plantilla de fiscalías';
             case 'reaperturas': return 'Reapertura de entregas';
@@ -163,6 +181,10 @@ export class MainLayout
             || (pagina === 'reporte-completo' && this.usuario.rol === 'PRIMER_RESPONDIENTE'))
         {
             return;
+        }
+        if(pagina === 'reportes-excel') {
+            if(!this.puedeDescargarTablero) return;
+            this.cargarFiltrosTablero();
         }
         this.pagina = pagina;
         this.menuAbierto = false;
