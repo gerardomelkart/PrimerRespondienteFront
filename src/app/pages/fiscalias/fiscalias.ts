@@ -1,3 +1,4 @@
+import { SessionService } from '../../core/services/session.service';
 import { Component, ElementRef, afterRenderEffect, inject, signal, viewChild } from '@angular/core';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { DatePipe, DecimalPipe } from '@angular/common';
@@ -15,6 +16,26 @@ export class FiscaliasPage
 {
     private readonly espera = viewChild<ElementRef<HTMLDialogElement>>('espera');
     private readonly http = inject(HttpClient);
+    readonly esSuper = inject(SessionService).sesion()?.usuario.rol === 'SUPER_USUARIO';
+    readonly entidades = signal<{ id: number; nombre: string }[]>([]);
+    entidad = '';
+    private catalogoEntidades?: Subscription;
+
+    private parametros(inicio?: string, fin?: string) {
+        let params = new HttpParams();
+        if(this.entidad) params = params.set('entidad', this.entidad);
+        if(inicio && fin) params = params.set('inicio', inicio).set('fin', fin);
+        return params;
+    }
+
+    cambiarEntidad() {
+        this.limpiar();
+        this.opciones.set(null);
+        this.anio = '';
+        this.cambiarAnio();
+        this.cargar();
+    }
+
     readonly opciones = signal<Opciones | null>(null);
     readonly ocupado = signal(false);
     readonly mensaje = signal('');
@@ -168,7 +189,7 @@ export class FiscaliasPage
         form.append('archivo', archivo);
         this.ocupado.set(true);
         if(confirmar) {
-            this.peticion = this.http.post<Entrega>('api/fiscalias/confirmar', form, { params: { inicio, fin } }).subscribe({
+            this.peticion = this.http.post<Entrega>('api/fiscalias/confirmar', form, { params: this.parametros(inicio, fin) }).subscribe({
                 next: entrega => {
                     this.entrega.set(entrega);
                     this.opciones.update(o => o && ({ ...o, entregas: [...(o.entregas ?? []).filter(e => e.id !== entrega.id), entrega] }));
@@ -184,7 +205,7 @@ export class FiscaliasPage
             });
             return;
         }
-        this.peticion = this.http.post<Validacion>('api/fiscalias/validar', form, { params: { inicio, fin } }).subscribe({
+        this.peticion = this.http.post<Validacion>('api/fiscalias/validar', form, { params: this.parametros(inicio, fin) }).subscribe({
             next: r => { this.resultado.set(r); this.ocupado.set(false); if(!r.errores.length) this.abrirAcuse(); },
             error: e => { this.ocupado.set(false); if(!this.conflicto(e)) this.mensaje.set(e.error?.mensaje ?? 'No fue posible validar el archivo.'); }
         });
@@ -194,6 +215,12 @@ export class FiscaliasPage
     private peticion?: Subscription;
     constructor()
     {
+        if(this.esSuper) {
+            this.catalogoEntidades = this.http.get<{ entidades: { id: number; nombre: string }[] }>('api/catalogos/usuarios').subscribe({
+                next: catalogo => this.entidades.set(catalogo.entidades),
+                error: () => this.mensaje.set('No fue posible obtener el catálogo de entidades.')
+            });
+        }
         this.cargar();
         afterRenderEffect(() => {
             const dialogo = this.espera()?.nativeElement;
@@ -212,7 +239,7 @@ export class FiscaliasPage
     cargar()
     {
         this.ocupado.set(true); this.mensaje.set('');
-        this.peticion = this.http.get<Opciones>('api/fiscalias/catalogos').subscribe({
+        this.peticion = this.http.get<Opciones>('api/fiscalias/catalogos', { params: this.parametros() }).subscribe({
             next: opciones => { this.opciones.set(opciones); this.anio = ''; this.cambiarAnio(); this.ocupado.set(false); },
             error: e => { this.ocupado.set(false); this.mensaje.set(e.status === 403 ? 'Este acceso no tiene permiso para la plantilla.' : 'No fue posible obtener los periodos. Intente nuevamente.'); }
         });
@@ -222,7 +249,7 @@ export class FiscaliasPage
         if(this.ocupado() || !this.periodo) return;
         const [inicio, fin] = this.periodo.split('|');
         this.ocupado.set(true); this.mensaje.set('');
-        this.peticion = this.http.get('api/fiscalias/plantilla', { params: new HttpParams().set('inicio', inicio).set('fin', fin), responseType: 'blob' }).subscribe({
+        this.peticion = this.http.get('api/fiscalias/plantilla', { params: this.parametros(inicio, fin), responseType: 'blob' }).subscribe({
             next: archivo => {
                 const url = URL.createObjectURL(archivo); const enlace = document.createElement('a');
                 const fecha = (v: string) => v.split('-').reverse().join('-');
@@ -236,5 +263,5 @@ export class FiscaliasPage
             }
         });
     }
-    ngOnDestroy() { this.liberarPdf(); this.peticion?.unsubscribe(); }
+    ngOnDestroy() { this.catalogoEntidades?.unsubscribe(); this.liberarPdf(); this.peticion?.unsubscribe(); }
 }
