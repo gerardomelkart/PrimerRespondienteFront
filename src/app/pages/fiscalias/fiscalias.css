@@ -1,5 +1,6 @@
 .filtros { display: grid; grid-template-columns: minmax(120px, 1fr) minmax(240px, 3fr); gap: 16px; }
 .filtros label { display: block; margin: 12px 0 8px; font-weight: 600; }
 .filtros select { width: 100%; }
+.selector-periodo ~ .arrastre { margin-top: 24px; }
 .arrastre input[hidden] { display: none; }
 @media(max-width: 600px) { .filtros { grid-template-columns: 1fr; } }
