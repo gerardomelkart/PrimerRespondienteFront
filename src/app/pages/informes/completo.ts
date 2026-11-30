@@ -13,7 +13,8 @@ interface Reporte { columnas:string[]; filas:string[][]; }
 `],template:`
 <section class="tarjeta"><h2>Filtros de consulta</h2><div class="filtros-informe">
 <label>Año<select [(ngModel)]="anio" (ngModelChange)="cambiarAnio()">@for(a of anios;track a){<option>{{a}}</option>}</select></label>
-<label>Periodo de entrega<select [(ngModel)]="inicio" (ngModelChange)="consultar()">@for(p of periodos;track p.inicio){<option [value]="p.inicio">{{p.nombre}}</option>}</select></label>
+<label>Mes<select [(ngModel)]="mes" (ngModelChange)="consultar()"><option value="">Todos los meses</option>@for(m of meses;track m){<option [value]="m">{{nombresMes[+m-1]}}</option>}</select></label>
+<label>Quincena<select [(ngModel)]="quincena" (ngModelChange)="consultar()"><option value="">Ambas quincenas</option><option value="1">Primera quincena</option><option value="2">Segunda quincena</option></select></label>
 @if(catalogos()?.nacional){<label>Entidad de detención<select [(ngModel)]="entidad" (ngModelChange)="consultar()"><option value="">Todas las de mi acceso</option>@for(e of catalogos()?.entidades;track e.id){<option [value]="e.id">{{e.nombre}}</option>}</select></label>}
 <label>Corporación<select [(ngModel)]="corporacion" (ngModelChange)="consultar()"><option value="">Todas las de mi acceso</option>@for(c of catalogos()?.corporaciones;track c.codigo){<option [value]="c.codigo">{{c.nombre}}</option>}</select></label>
 <label>Buscar en el reporte<input [disabled]="!catalogos()" type="search" placeholder="Folio, nombre o texto" [(ngModel)]="texto" (ngModelChange)="buscar()"></label>
@@ -58,13 +59,15 @@ export class CompletoPage implements OnDestroy {
 
     private http=inject(HttpClient); private peticion?:Subscription;
     catalogos=signal<Catalogos|null>(null); reporte=signal<Reporte|null>(null); mensaje=signal('');
-    anio='';inicio='';entidad='';pagina=0;tamano=20;orden=-1;desc=false;
+    anio='';mes='';quincena='';entidad='';pagina=0;tamano=20;orden=-1;desc=false;
     get paginas(){return Math.max(1,Math.ceil((this.reporte()?.filas.length ?? 0)/this.tamano));}
     get finPagina(){return Math.min((this.pagina+1)*this.tamano,this.reporte()?.filas.length ?? 0);}
     get anios(){return [...new Set(this.catalogos()?.periodos.map(p=>p.inicio.slice(0,4)))];}
     get periodos(){return this.catalogos()?.periodos.filter(p=>p.inicio.startsWith(this.anio)) ?? [];}
+    readonly nombresMes = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+    get meses(){return [...new Set(this.periodos.map(p=>p.inicio.slice(5,7)))].sort();}
     constructor(){this.peticion=this.http.get<Catalogos>('api/informes/completo/catalogos').subscribe({next:c=>{this.catalogos.set(c);this.anio=this.anios[0]??'';this.cambiarAnio();},error:()=>this.mensaje.set('No fue posible cargar los periodos.')});}
-    cambiarAnio(){this.inicio=this.periodos[0]?.inicio ?? '';this.consultar();}
+    cambiarAnio(){this.mes='';this.quincena='';this.consultar();}
     corporacion=''; texto='';
     private espera?: ReturnType<typeof setTimeout>;
     buscar(){
@@ -73,13 +76,14 @@ export class CompletoPage implements OnDestroy {
         this.reporte.set(null);
         this.espera=setTimeout(()=>this.consultar(),300);
     }
-    private params(){const p:Record<string,string>={inicio:this.inicio};if(this.entidad)p['entidad']=this.entidad;if(this.corporacion)p['corporacion']=this.corporacion;if(this.texto.trim())p['texto']=this.texto.trim();return p;}
+    private params(){const p:Record<string,string>={anio:this.anio};if(this.mes)p['mes']=this.mes;if(this.quincena)p['quincena']=this.quincena;if(this.entidad)p['entidad']=this.entidad;if(this.corporacion)p['corporacion']=this.corporacion;if(this.texto.trim())p['texto']=this.texto.trim();return p;}
     consultar(){clearTimeout(this.espera);this.peticion?.unsubscribe();this.reporte.set(null);this.pagina=0;this.orden=-1;
-        if(!this.inicio){this.mensaje.set('Sin entregas confirmadas para su acceso.');return;}
+        if(!this.anio){this.mensaje.set('Sin entregas confirmadas para su acceso.');return;}
         this.mensaje.set('Consultando…');this.peticion=this.http.get<Reporte>('api/informes/completo',{params:this.params()}).subscribe({next:r=>{this.reporte.set(r);this.mensaje.set('');},error:()=>this.mensaje.set('No fue posible consultar el reporte.')});}
     ordenar(i:number){const r=this.reporte();if(!r)return;this.desc=this.orden===i && !this.desc;this.orden=i;this.pagina=0;
         const cmp=new Intl.Collator('es',{numeric:true});this.reporte.set({...r,filas:[...r.filas].sort((a,b)=>cmp.compare(a[i],b[i])*(this.desc?-1:1))});}
-    exportar(){const periodo=this.periodos.find(p=>p.inicio===this.inicio);if(!periodo)return;
-        this.http.get('api/informes/completo',{params:{...this.params(),excel:'true'},responseType:'blob'}).subscribe({next:b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='Reporte_completo_'+periodo.inicio.slice(0,10)+'_al_'+periodo.fin.slice(0,10)+'.xlsx';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);},error:()=>this.mensaje.set('No fue posible exportar el reporte.')});}
+    exportar(){if(!this.anio)return;
+        const periodo=[this.anio,this.mes,this.quincena && 'Q'+this.quincena].filter(Boolean).join('_');
+        this.http.get('api/informes/completo',{params:{...this.params(),excel:'true'},responseType:'blob'}).subscribe({next:b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='Reporte_completo_'+periodo+'.xlsx';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);},error:()=>this.mensaje.set('No fue posible exportar el reporte.')});}
     ngOnDestroy(){clearTimeout(this.espera);this.peticion?.unsubscribe();}
 }
