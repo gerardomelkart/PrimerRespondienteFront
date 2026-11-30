@@ -1,3 +1,4 @@
+import { HttpClient } from '@angular/common/http';
 import { Component, ElementRef, HostListener, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AccesoUsuario, Usuario } from '../core/models/modelos';
@@ -19,6 +20,38 @@ import { InformesPage } from '../pages/informes/informes';
 })
 export class MainLayout
 {
+    private readonly http = inject(HttpClient);
+    readonly descargandoTablero = signal(false);
+    readonly mensajeTablero = signal('');
+
+    get puedeDescargarTablero() {
+        return this.usuario.rol === 'SUPER_USUARIO' || this.usuario.rol === 'CONSULTA';
+    }
+
+    descargarTablero() {
+        if(!this.puedeDescargarTablero || this.descargandoTablero()) return;
+        this.desplegable = null;
+        this.menuAbierto = false;
+        this.descargandoTablero.set(true);
+        this.mensajeTablero.set('Generando Tablero Presidencial…');
+        this.http.get('api/informes/completo/tablero-presidencial', { responseType: 'blob' }).subscribe({
+            next: archivo => {
+                const url = URL.createObjectURL(archivo);
+                const enlace = document.createElement('a');
+                enlace.href = url;
+                enlace.download = 'Tablero_Presidencial.xlsx';
+                enlace.click();
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+                this.descargandoTablero.set(false);
+                this.mensajeTablero.set('');
+            },
+            error: () => {
+                this.descargandoTablero.set(false);
+                this.mensajeTablero.set('No fue posible descargar el Tablero Presidencial.');
+            }
+        });
+    }
+
     readonly session = inject(SessionService);
     private readonly elemento = inject<ElementRef<HTMLElement>>(ElementRef);
     pagina: 'pendientes-rnd' | 'historial' | 'inicio' | 'carga' | 'reporte-primer-respondiente' | 'reporte-completo' | 'usuarios' | 'fiscalias' | 'reaperturas' = 'inicio';

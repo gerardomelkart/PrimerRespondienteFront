@@ -32,6 +32,11 @@
                     @if(desplegable === 'informes')
                     {
                         <div id="menu-informes" class="nav-panel">
+                            @if(puedeDescargarTablero) {
+                                <button type="button" (click)="descargarTablero()" [disabled]="descargandoTablero()">
+                                    <i class="fa-solid fa-file-excel" aria-hidden="true"></i> Tablero Presidencial
+                                </button>
+                            }
                             @if(puedeCargar || puedeFiscalias || usuario.rol === 'CONSULTA') {
                                 <button type="button" [class.selected]="pagina === 'historial'" (click)="navegar('historial')"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> Historial de cargas</button>
                             }
@@ -91,6 +96,7 @@
     </div>
 
     <main class="contenido">
+        @if(mensajeTablero()) { <p class="aviso" role="status">{{ mensajeTablero() }}</p> }
         <div class="ruta">Eficiencia Ministerial <span>/</span> Primer Respondiente <span>/</span> {{ tituloPagina }}</div>
         @if(pagina === 'historial' && (puedeCargar || puedeFiscalias || usuario.rol === 'CONSULTA')) { <app-historial /> }
         @if(pagina === 'inicio') { <app-inicio (ir)="navegar($event)" /> }
