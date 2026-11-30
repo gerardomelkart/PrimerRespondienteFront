@@ -138,14 +138,6 @@
                                 }
                             </select>
                         </label>
-                        <label>Usuario
-                            <select [(ngModel)]="filtrosTablero.usuario">
-                                <option value="">Todos los de mi acceso</option>
-                                @for(u of c.usuarios; track u.id; let i = $index) {
-                                    <option [value]="u.id">{{ u.nombre }}</option>
-                                }
-                            </select>
-                        </label>
                     </div>
                     <button type="button" class="primario" (click)="descargarTablero()" [disabled]="descargandoTablero()">
                         <i class="fa-solid fa-file-excel" aria-hidden="true"></i> Descargar Excel

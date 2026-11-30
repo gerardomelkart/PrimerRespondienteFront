@@ -28,15 +28,14 @@ export class MainLayout
         return this.usuario.rol === 'SUPER_USUARIO' || this.usuario.rol === 'CONSULTA';
     }
 
-    readonly filtrosTablero = { anio: '', mes: '', quincena: '', entidad: '', usuario: '' };
+    readonly filtrosTablero = { anio: '', mes: '', quincena: '', entidad: '' };
     readonly mesesTablero = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
         'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
-    readonly catalogoTablero = signal<{ anios: number[]; entidades: { id: number; nombre: string }[];
-        usuarios: { id: number; nombre: string }[] } | null>(null);
+    readonly catalogoTablero = signal<{ anios: number[]; entidades: { id: number; nombre: string }[] } | null>(null);
 
     cargarFiltrosTablero() {
         this.catalogoTablero.set(null);
-        Object.assign(this.filtrosTablero, { anio: '', mes: '', quincena: '', entidad: '', usuario: '' });
+        Object.assign(this.filtrosTablero, { anio: '', mes: '', quincena: '', entidad: '' });
         const acceso = this.usuario.idAcceso;
         this.http.get<NonNullable<ReturnType<typeof this.catalogoTablero>>>('api/informes/completo/tablero-presidencial/filtros').subscribe({
             next: catalogo => { if(this.session.sesion()?.usuario.idAcceso === acceso) this.catalogoTablero.set(catalogo); },
