@@ -39,7 +39,7 @@
     }
 </section>
 <dialog #modal aria-labelledby="titulo-acuse" (close)="liberar()">
-    <h2 id="titulo-acuse">Acuse de entrega · {{folio}}</h2>
+    <h2 id="titulo-acuse">Acuse por quincena · {{folio}}</h2>
     @if(mensajePdf()) { <p role="status">{{mensajePdf()}}</p> }
     @if(pdf(); as documento) { <iframe [src]="documento" title="Acuse de entrega"></iframe> }
     <div class="acciones">@if(pdf()) { <a class="primario descargar-acuse" [href]="url" [download]="'Acuse_'+folio+'.pdf'"><i class="fa-solid fa-file-pdf" aria-hidden="true"></i> Descargar PDF</a> }

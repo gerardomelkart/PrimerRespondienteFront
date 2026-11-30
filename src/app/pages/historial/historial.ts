@@ -9,6 +9,7 @@ import { SessionService } from '../../core/services/session.service';
 interface Entrega {
     id: string;
     modulo: string;
+    acuseModulo: string;
     usuario: string;
     folio: string;
     inicio: string;
@@ -76,8 +77,9 @@ export class HistorialPage implements OnDestroy {
         this.folio = fila.folio;
         this.mensajePdf.set('Abriendo acuse…');
         this.modal().nativeElement.showModal();
-        const ruta = fila.modulo === 'Fiscalía' ? 'fiscalias/entregas' : 'primer-respondiente/cargas';
-        this.solicitudPdf = this.http.get('api/' + ruta + '/' + fila.id + '/acuse', {responseType:'blob'}).subscribe({
+        this.solicitudPdf = this.http.get('api/historial/cargas/' + fila.id + '/acuse', {
+            params: { fiscalia: fila.acuseModulo === 'Fiscalía' }, responseType: 'blob'
+        }).subscribe({
             next: blob => {
                 this.url = URL.createObjectURL(blob);
                 this.pdf.set(this.sanitizer.bypassSecurityTrustResourceUrl(this.url));
