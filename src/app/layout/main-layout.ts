@@ -4,6 +4,7 @@ import { AccesoUsuario, Usuario } from '../core/models/modelos';
 import { SessionService } from '../core/services/session.service';
 import { ReaperturasPage } from '../pages/usuarios/reaperturas';
 import { HistorialPage } from '../pages/historial/historial';
+import { PendientesRndPage } from '../pages/pendientes-rnd/pendientes-rnd';
 import { InicioPage } from '../pages/inicio/inicio';
 import { CargaPage } from '../pages/carga/carga';
 import { UsuariosPage } from '../pages/usuarios/usuarios';
@@ -12,7 +13,7 @@ import { InformesPage } from '../pages/informes/informes';
 
 @Component({
     selector: 'app-main-layout',
-    imports: [FormsModule, InicioPage, CargaPage, UsuariosPage, InformesPage, FiscaliasPage, ReaperturasPage, HistorialPage],
+    imports: [PendientesRndPage, FormsModule, InicioPage, CargaPage, UsuariosPage, InformesPage, FiscaliasPage, ReaperturasPage, HistorialPage],
     templateUrl: './main-layout.html',
     styleUrl: './main-layout.css'
 })
@@ -20,7 +21,7 @@ export class MainLayout
 {
     readonly session = inject(SessionService);
     private readonly elemento = inject<ElementRef<HTMLElement>>(ElementRef);
-    pagina: 'historial' | 'inicio' | 'carga' | 'reporte-primer-respondiente' | 'reporte-completo' | 'usuarios' | 'fiscalias' | 'reaperturas' = 'inicio';
+    pagina: 'pendientes-rnd' | 'historial' | 'inicio' | 'carga' | 'reporte-primer-respondiente' | 'reporte-completo' | 'usuarios' | 'fiscalias' | 'reaperturas' = 'inicio';
     desplegable: 'informes' | 'cuenta' | null = null;
     menuAbierto = false;
     readonly cambiandoAcceso = signal(false);
@@ -109,6 +110,7 @@ export class MainLayout
         switch(this.pagina)
         {
             case 'historial': return 'Historial de cargas';
+            case 'pendientes-rnd': return 'Pendientes RND';
             case 'carga': return 'Integrar información';
             case 'reporte-primer-respondiente': return 'Reporte primer respondiente';
             case 'reporte-completo': return 'Reporte completo';
@@ -123,7 +125,7 @@ export class MainLayout
     {
         if((pagina === 'fiscalias' && !this.puedeFiscalias)
             || (pagina === 'reporte-primer-respondiente' && this.usuario.rol === 'FISCALIA')
-            || (pagina === 'carga' && !this.puedeCargar)
+            || ((pagina === 'carga' || pagina === 'pendientes-rnd') && !this.puedeCargar)
             || ((pagina === 'usuarios' || pagina === 'reaperturas') && this.usuario.rol !== 'SUPER_USUARIO')
             || (pagina === 'reporte-completo' && this.usuario.rol === 'PRIMER_RESPONDIENTE'))
         {

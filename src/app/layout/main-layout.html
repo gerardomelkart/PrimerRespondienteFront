@@ -17,6 +17,9 @@
                         <i class="fa-solid fa-upload" aria-hidden="true"></i> {{ usuario.rol === 'SUPER_USUARIO' ? 'Carga Primer Respondiente' : 'Carga de información' }}
                     </button>
                 }
+                @if(puedeCargar) {
+                    <button type="button" class="nav-link" [class.active]="pagina === 'pendientes-rnd'" (click)="navegar('pendientes-rnd')">Pendientes RND</button>
+                }
                 @if(puedeFiscalias)
                 {
                     <button type="button" class="nav-link" [class.active]="pagina === 'fiscalias'" (click)="navegar('fiscalias')"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> {{ usuario.rol === 'SUPER_USUARIO' ? 'Carga Fiscalía' : 'Carga de información' }}</button>
@@ -92,6 +95,7 @@
         @if(pagina === 'historial' && (puedeCargar || puedeFiscalias)) { <app-historial /> }
         @if(pagina === 'inicio') { <app-inicio (ir)="navegar($event)" /> }
         @if(pagina === 'fiscalias' && puedeFiscalias) { <app-fiscalias /> }
+        @if(pagina === 'pendientes-rnd' && puedeCargar) { <app-pendientes-rnd /> }
         @if(pagina === 'carga' && puedeCargar) { <app-carga /> }
         @if((pagina === 'reporte-primer-respondiente' && usuario.rol !== 'FISCALIA') || (pagina === 'reporte-completo' && usuario.rol !== 'PRIMER_RESPONDIENTE'))
         {
