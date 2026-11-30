@@ -15,5 +15,14 @@ export class InicioPage
         return rol === 'PRIMER_RESPONDIENTE' || rol === 'SUPER_USUARIO';
     }
 
-    readonly ir = output<'carga' | 'reporte-primer-respondiente' | 'reporte-completo' | 'usuarios'>();
+    get esSuper() { return this.session.sesion()!.usuario.rol === 'SUPER_USUARIO'; }
+
+    get puedeFiscalias()
+    {
+        const usuario = this.session.sesion()!.usuario;
+        return this.esSuper || (usuario.rol === 'FISCALIA'
+            && (usuario.ambito === 'NACIONAL' || (usuario.ambito === 'ESTATAL' && !!usuario.entidad)));
+    }
+
+    readonly ir = output<'carga' | 'fiscalias' | 'reporte-primer-respondiente' | 'reporte-completo' | 'usuarios'>();
 }

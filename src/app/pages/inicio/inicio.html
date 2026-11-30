@@ -2,14 +2,6 @@
     <div class="bienvenida-contenido">
         <span class="bienvenida-etiqueta">EFICIENCIA MINISTERIAL</span>
         <p class="bienvenida-descripcion">Un espacio para integrar información de detenciones y dar seguimiento a la actuación ministerial.</p>
-        @if(puedeCargar)
-        {
-            <button type="button" class="bienvenida-boton" (click)="ir.emit('carga')">Cargar información <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button>
-        }
-        @else
-        {
-            <button type="button" class="bienvenida-boton" (click)="ir.emit(session.sesion()!.usuario.rol === 'FISCALIA' ? 'reporte-completo' : 'reporte-primer-respondiente')">Ir a informes <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button>
-        }
     </div>
     <aside class="acceso-actual" aria-label="Acceso actual">
         <span class="acceso-linea"></span>
@@ -24,13 +16,22 @@
     </aside>
 </section>
 <section class="herramientas" aria-labelledby="titulo-herramientas">
-    <div class="herramientas-titulo"><div><span class="etiqueta">PRIMER RESPONDIENTE</span><h2 id="titulo-herramientas">¿Qué necesitas hacer?</h2></div><p>Las opciones corresponden a tu acceso actual.</p></div>
+    <div class="herramientas-titulo"><h2 id="titulo-herramientas">Accesos rápidos</h2></div>
     <div class="accesos-grid">
         @if(puedeCargar)
         {
             <button type="button" class="acceso-tarjeta" (click)="ir.emit('carga')">
                 <span class="acceso-icono"><i class="fa-solid fa-file-arrow-up" aria-hidden="true"></i></span>
-                <strong>Integrar detenciones</strong><span>Selecciona la quincena, carga el Excel y revisa la validación de tu entrega.</span>
+                <strong>{{ esSuper ? 'Carga Primer Respondiente' : 'Carga de información' }}</strong><span>Selecciona la quincena, carga el Excel y revisa la validación de tu entrega.</span>
+                <span class="acceso-enlace">Ir a carga <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
+            </button>
+        }
+        @if(puedeFiscalias)
+        {
+            <button type="button" class="acceso-tarjeta" (click)="ir.emit('fiscalias')">
+                <span class="acceso-icono"><i class="fa-solid fa-file-excel" aria-hidden="true"></i></span>
+                <strong>{{ esSuper ? 'Carga Fiscalía' : 'Carga de información' }}</strong>
+                <span>Descarga la plantilla y entrega el seguimiento ministerial de la quincena.</span>
                 <span class="acceso-enlace">Ir a carga <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
             </button>
         }
@@ -38,7 +39,7 @@
         {
             <button type="button" class="acceso-tarjeta" (click)="ir.emit('reporte-primer-respondiente')">
                 <span class="acceso-icono"><i class="fa-solid fa-chart-column" aria-hidden="true"></i></span>
-                <strong>Informes</strong><span>Accede al espacio de consulta de información de Primer Respondiente.</span>
+                <strong>Reporte Primer Respondiente</strong><span>Accede al espacio de consulta de información de Primer Respondiente.</span>
                 <span class="acceso-enlace">Ver informes <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
             </button>
         }
@@ -50,7 +51,7 @@
                 <span class="acceso-enlace">Gestionar accesos <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
             </button>
         }
-        @else if(session.sesion()!.usuario.rol !== 'PRIMER_RESPONDIENTE')
+        @if(session.sesion()!.usuario.rol !== 'PRIMER_RESPONDIENTE')
         {
             <button type="button" class="acceso-tarjeta" (click)="ir.emit('reporte-completo')">
                 <span class="acceso-icono"><i class="fa-solid fa-file-lines" aria-hidden="true"></i></span>
