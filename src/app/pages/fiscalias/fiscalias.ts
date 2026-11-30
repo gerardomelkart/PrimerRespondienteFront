@@ -19,6 +19,12 @@ export class FiscaliasPage
     readonly esSuper = inject(SessionService).sesion()?.usuario.rol === 'SUPER_USUARIO';
     readonly entidades = signal<{ id: number; nombre: string }[]>([]);
     entidad = '';
+    plantillaDescargada = signal(false);
+
+    cambiarQuincena() {
+        this.plantillaDescargada.set(false);
+        this.limpiar();
+    }
     private catalogoEntidades?: Subscription;
 
     private parametros(inicio?: string, fin?: string) {
@@ -180,7 +186,7 @@ export class FiscaliasPage
     validar(confirmar = false)
     {
         const archivo = this.archivo;
-        if(!archivo || !this.periodo || this.ocupado()) return;
+        if(!archivo || !this.periodo || !this.plantillaDescargada() || this.ocupado()) return;
         if(confirmar && (!this.aceptada || !this.resultado() || this.resultado()!.errores.length || this.entrega())) return;
         if(!confirmar) { this.resultado.set(null); this.aceptada = false; }
         this.irAPagina(1); this.mensaje.set('');
@@ -234,7 +240,7 @@ export class FiscaliasPage
     get meses() { return [...new Set(this.periodos.map(p => p.inicio.slice(5,7)))].sort(); }
     get quincenas() { return this.periodos.filter(p => p.inicio.slice(5,7) === this.mes).sort((a,b) => a.inicio.localeCompare(b.inicio)); }
     cambiarAnio() { this.mes = ''; this.cambiarMes(); }
-    cambiarMes() { this.periodo = ''; this.limpiar(); }
+    cambiarMes() { this.periodo = ''; this.cambiarQuincena(); }
     valor(p: { inicio: string; fin: string }) { return p.inicio.slice(0, 10) + '|' + p.fin.slice(0, 10); }
     cargar()
     {
@@ -254,6 +260,7 @@ export class FiscaliasPage
                 const url = URL.createObjectURL(archivo); const enlace = document.createElement('a');
                 const fecha = (v: string) => v.split('-').reverse().join('-');
                 enlace.href = url; enlace.download = `Plantilla_Fiscalia_${fecha(inicio)}_al_${fecha(fin)}.xlsx`; enlace.click();
+                this.plantillaDescargada.set(true);
                 setTimeout(() => URL.revokeObjectURL(url), 1000); this.ocupado.set(false);
             },
             error: async (e: HttpErrorResponse) => {
