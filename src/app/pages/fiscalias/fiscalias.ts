@@ -189,7 +189,8 @@ export class FiscaliasPage
             error: e => { this.ocupado.set(false); if(!this.conflicto(e)) this.mensaje.set(e.error?.mensaje ?? 'No fue posible validar el archivo.'); }
         });
     }
-    anio = ''; periodo = '';
+    anio = ''; mes = ''; periodo = '';
+    readonly nombresMes = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
     private peticion?: Subscription;
     constructor()
     {
@@ -203,13 +204,16 @@ export class FiscaliasPage
     }
     get anios() { return [...new Set((this.opciones()?.periodos ?? []).map(p => p.inicio.slice(0, 4)))].sort().reverse(); }
     get periodos() { return (this.opciones()?.periodos ?? []).filter(p => p.inicio.startsWith(this.anio)); }
-    cambiarAnio() { this.limpiar(); this.periodo = this.periodos[0] ? this.valor(this.periodos[0]) : ''; }
+    get meses() { return [...new Set(this.periodos.map(p => p.inicio.slice(5,7)))].sort(); }
+    get quincenas() { return this.periodos.filter(p => p.inicio.slice(5,7) === this.mes).sort((a,b) => a.inicio.localeCompare(b.inicio)); }
+    cambiarAnio() { this.mes = ''; this.cambiarMes(); }
+    cambiarMes() { this.periodo = ''; this.limpiar(); }
     valor(p: { inicio: string; fin: string }) { return p.inicio.slice(0, 10) + '|' + p.fin.slice(0, 10); }
     cargar()
     {
         this.ocupado.set(true); this.mensaje.set('');
         this.peticion = this.http.get<Opciones>('api/fiscalias/catalogos').subscribe({
-            next: opciones => { this.opciones.set(opciones); this.anio = this.anios[0] ?? ''; this.cambiarAnio(); this.ocupado.set(false); },
+            next: opciones => { this.opciones.set(opciones); this.anio = ''; this.cambiarAnio(); this.ocupado.set(false); },
             error: e => { this.ocupado.set(false); this.mensaje.set(e.status === 403 ? 'Este acceso no tiene permiso para la plantilla.' : 'No fue posible obtener los periodos. Intente nuevamente.'); }
         });
     }
