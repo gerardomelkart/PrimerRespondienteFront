@@ -137,11 +137,11 @@
                                 </select>
                             </label>
                         </div>
-                        <button type="button" class="primario" (click)="descargarReporte(reporte)" [disabled]="reporte.descargando()">
+                        <button type="button" class="primario" (click)="descargarReporte(reporte, esperaExcel)" [disabled]="reporte.descargando()">
                             <i class="fa-solid fa-file-excel" aria-hidden="true"></i> Descargar Excel
                         </button>
                     } @else if(reporte.cargando()) {
-                        <p role="status">Cargando filtros…</p>
+                        <p role="status"><i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Cargando filtros…</p>
                     } @else {
                         <button type="button" class="secundario" (click)="cargarFiltros(reporte)">Actualizar filtros</button>
                     }
@@ -162,3 +162,10 @@
         <footer>Centro Nacional de Información · Secretariado Ejecutivo del Sistema Nacional de Seguridad Pública</footer>
     </main>
 </div>
+
+<dialog #esperaExcel class="espera-excel" aria-labelledby="titulo-espera-excel"
+        aria-describedby="detalle-espera-excel" aria-busy="true" (cancel)="$event.preventDefault()">
+    <i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>
+    <h2 id="titulo-espera-excel">Generando reporte Excel</h2>
+    <p id="detalle-espera-excel">La descarga comenzará cuando el archivo esté listo.</p>
+</dialog>

@@ -223,3 +223,25 @@
 .estado-reporte {
     margin: 12px 0 0;
 }
+
+.espera-excel {
+    width: min(400px, calc(100% - 32px));
+    padding: 32px;
+    border: 1px solid var(--em-borde);
+    border-radius: 12px;
+    text-align: center;
+}
+
+.espera-excel::backdrop {
+    background: rgb(0 0 0 / 40%);
+}
+
+.espera-excel i {
+    margin-bottom: 16px;
+    font-size: 36px;
+    color: #691c32;
+}
+
+.espera-excel p {
+    margin-bottom: 0;
+}

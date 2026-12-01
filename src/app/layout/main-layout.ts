@@ -1,6 +1,7 @@
 import { NgClass } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { Component, ElementRef, HostListener, inject, signal } from '@angular/core';
+import { finalize } from 'rxjs';
 import { FormsModule } from '@angular/forms';
 import { AccesoUsuario, Usuario } from '../core/models/modelos';
 import { SessionService } from '../core/services/session.service';
@@ -68,15 +69,20 @@ export class MainLayout
         });
     }
 
-    descargarReporte(reporte: typeof this.detenciones) {
-        if(!this.reportes.includes(reporte) || reporte.descargando()) return;
+    descargarReporte(reporte: typeof this.detenciones, espera: HTMLDialogElement) {
+        if(!this.reportes.includes(reporte) || reporte.descargando() || espera.open) return;
         const acceso = this.usuario.idAcceso;
         reporte.descargando.set(true);
-        reporte.mensaje.set('Generando el Excel…');
+        reporte.mensaje.set('');
+        espera.showModal();
         const params = Object.fromEntries(Object.entries(reporte.filtros).filter(([, valor]) => valor !== ''));
-        this.http.get(reporte.ruta, { responseType: 'blob', params }).subscribe({
-            next: archivo => {
+        this.http.get(reporte.ruta, { responseType: 'blob', params }).pipe(
+            finalize(() => {
                 reporte.descargando.set(false);
+                espera.close();
+            })
+        ).subscribe({
+            next: archivo => {
                 if(this.session.sesion()?.usuario.idAcceso !== acceso) return;
                 const url = URL.createObjectURL(archivo);
                 const enlace = document.createElement('a');
@@ -84,10 +90,8 @@ export class MainLayout
                 enlace.download = reporte.archivo;
                 enlace.click();
                 setTimeout(() => URL.revokeObjectURL(url), 1000);
-                reporte.mensaje.set('');
             },
             error: () => {
-                reporte.descargando.set(false);
                 if(this.session.sesion()?.usuario.idAcceso === acceso) reporte.mensaje.set('No fue posible descargar el reporte.');
             }
         });
