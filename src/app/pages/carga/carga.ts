@@ -195,14 +195,21 @@ export class CargaPage
 
     get periodoSeleccionado()
     {
-        return this.catalogos()?.periodos.find(p => p.id === this.idPeriodo);
+        return this.quincenas.find(p => p.id === this.idPeriodo);
     }
+    get puedeSeleccionarArchivo()
+    {
+        return !!this.periodoSeleccionado && !this.ocupado();
+    }
+
     archivo: File | null = null;
     arrastrando = false;
 
     seleccionar(evento: Event)
     {
-        const archivo = (evento.target as HTMLInputElement).files?.[0];
+        const selector = evento.target as HTMLInputElement;
+        const archivo = selector.files?.[0];
+        selector.value = '';
         if(archivo)
         {
             this.elegir(archivo);
@@ -212,13 +219,14 @@ export class CargaPage
     {
         evento.preventDefault();
         this.arrastrando = false;
-        if(!this.ocupado() && this.catalogos())
+        if(this.puedeSeleccionarArchivo)
         {
             this.elegir(evento.dataTransfer?.files[0] ?? null);
         }
     }
     elegir(archivo: File | null)
     {
+        if(archivo && !this.puedeSeleccionarArchivo) return;
         this.aceptaNoLocalizados = false;
         this.validacion.set(null);
         this.aceptada.set(null);
@@ -258,6 +266,7 @@ export class CargaPage
 
     cambiarPeriodo()
     {
+        if(!this.periodoSeleccionado) this.quitarArchivo();
         this.aceptaNoLocalizados = false;
         this.validacion.set(null);
         this.aceptada.set(null);

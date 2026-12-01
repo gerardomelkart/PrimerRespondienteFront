@@ -51,7 +51,7 @@
         </div>
     </div>
     <p class="nota-periodo">El periodo corresponde a la entrega; el archivo puede incluir detenciones de fechas anteriores.</p>
-    <div class="arrastre" [class.arrastrando]="arrastrando" [class.con-archivo]="archivo" (dragover)="$event.preventDefault(); arrastrando = !ocupado() && !!catalogos()" (dragleave)="arrastrando = false" (drop)="soltar($event)">
+    <div class="arrastre" [class.arrastrando]="arrastrando" [class.con-archivo]="archivo" (dragover)="$event.preventDefault(); arrastrando = puedeSeleccionarArchivo" (dragleave)="arrastrando = false" (drop)="soltar($event)">
         @if(archivo; as seleccionado)
         {
             <div class="archivo-seleccionado" role="status">
@@ -62,13 +62,13 @@
         }
         @else
         {
-            <i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i><strong>Arrastra aquí tu archivo Excel</strong>
+            <i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i><strong>{{ periodoSeleccionado ? 'Arrastra aquí tu archivo Excel' : 'Selecciona el año, el mes y la quincena para cargar el Excel' }}</strong>
         }
         @if(catalogos(); as datos) { <span>Formato .xlsx · Hasta {{ datos.limites.maximoBytes / 1000000 | number:'1.0-1' }} MB · Hasta {{ datos.limites.maximoFilas | number }} registros</span> }
-        <button type="button" class="secundario" (click)="selectorArchivo.click()" [disabled]="ocupado() || !catalogos()">{{ archivo ? 'Cambiar archivo' : 'Seleccionar archivo' }}</button>
-        <input #selectorArchivo class="visually-hidden" type="file" aria-label="Archivo Excel de detenciones" accept=".xlsx" (change)="seleccionar($event)" [disabled]="ocupado() || !catalogos()">
+        <button type="button" class="secundario" (click)="selectorArchivo.click()" [disabled]="!puedeSeleccionarArchivo">{{ archivo ? 'Cambiar archivo' : 'Seleccionar archivo' }}</button>
+        <input #selectorArchivo class="visually-hidden" type="file" aria-label="Archivo Excel de detenciones" accept=".xlsx" (change)="seleccionar($event)" [disabled]="!puedeSeleccionarArchivo">
     </div>
-    <div class="acciones"><button type="button" class="primario" (click)="validar()" [disabled]="!archivo || !idPeriodo || ocupado() || !catalogos()">{{ ocupado() ? 'Procesando…' : 'Validar archivo' }}</button></div>
+    <div class="acciones"><button type="button" class="primario" (click)="validar()" [disabled]="!archivo || !puedeSeleccionarArchivo">{{ ocupado() ? 'Procesando…' : 'Validar archivo' }}</button></div>
 </section>
 }
 @if(validacion(); as resultado)
