@@ -64,6 +64,7 @@ export class SessionService
                 window.addEventListener(evento, this.registrarActividad, { signal, passive: true, capture: true });
             document.addEventListener('visibilitychange', () => this.sesionActiva(), { signal });
             window.addEventListener('pagehide', () => this.persistirActividad(), { signal });
+            window.addEventListener('offline', () => this.cerrar(), { signal });
         }
         clearTimeout(this.temporizador);
         const sesion = this.sesionActiva();
@@ -147,13 +148,16 @@ export const authInterceptor: HttpInterceptorFn = (request, next) =>
 {
     const session = inject(SessionService);
     const sesion = session.sesionActiva();
-    if(sesion && request.url.startsWith('api/'))
+    const esApi = request.url.startsWith('api/');
+    if(sesion && esApi)
     {
         request = request.clone({ setHeaders: { Authorization: `Bearer ${sesion.token}` } });
     }
     return next(request).pipe(catchError((error: HttpErrorResponse) =>
     {
-        if(error.status === 401 && sesion && session.sesion()?.token === sesion.token && request.url !== 'api/auth/login')
+        const apiInaccesible = [0, 502, 503, 504].includes(error.status);
+        if(esApi && sesion && session.sesion()?.token === sesion.token && request.url !== 'api/auth/login'
+            && (error.status === 401 || apiInaccesible))
         {
             session.cerrar();
         }
