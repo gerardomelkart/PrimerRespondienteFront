@@ -22,7 +22,7 @@ export class CargasService
         {
             datos.append('institucion', institucion);
         }
-        return this.http.post<Validacion>(`${this.base}/cargas/validar`, datos);
+        return this.http.post<Validacion>(`${this.base}/cargas/validar`, datos, { params: { incluirCruces: false } });
     }
 
     exportarValidacion(filas: IncidenciaValidacion[])

@@ -299,22 +299,30 @@ export class CargaPage
                 this.ordenResultado.set({ campo: 'tipo', ascendente: true });
                 this.validacion.set(resultado);
                 this.ocupado.set(false);
-                if(resultado.valido && resultado.idCarga)
-                {
-                    this.abrirAcuse(resultado.idCarga);
-                }
-                else
-                {
-                    setTimeout(() => document.getElementById('resultado')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
-                }
+                setTimeout(() => {
+                    document.getElementById('resumen-advertencias')?.focus({ preventScroll: true });
+                    document.getElementById('resultado')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                });
             },
             error: error => this.error(error)
         });
     }
+    get requiereAceptarAdvertencias()
+    {
+        return (this.validacion()?.avisos.length ?? 0) > 0;
+    }
+
+    revisarAdvertencias()
+    {
+        const tabla = this.tablaResultados?.nativeElement;
+        tabla?.focus({ preventScroll: true });
+        tabla?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
     confirmar()
     {
         const id = this.validacion()?.idCarga;
-        if(!id || this.ocupado() || !this.aceptaNoLocalizados)
+        if(!id || this.ocupado() || this.requiereAceptarAdvertencias && !this.aceptaNoLocalizados)
         {
             return;
         }

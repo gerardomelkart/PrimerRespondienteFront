@@ -123,3 +123,20 @@
     .acuse-acciones > button:last-child { grid-column: 1; }
     .acuse-acciones button { width: 100%; }
 }
+
+.resumen-advertencias {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    padding: 20px;
+    margin-bottom: 24px;
+    border: 1px solid #d6a24c;
+    border-inline-start: 5px solid #a65f00;
+    border-radius: 8px;
+    background: #fff5df;
+    color: #543200;
+}
+.resumen-advertencias > i { font-size: 24px; color: #935500; }
+.resumen-advertencias h2 { margin: 0 0 8px; color: inherit; }
+.resumen-advertencias p { margin: 0 0 16px; }
+.acciones-advertencias { display: flex; flex-wrap: wrap; gap: 12px; }

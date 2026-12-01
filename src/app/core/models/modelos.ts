@@ -69,7 +69,7 @@ export interface Carga
 
 export interface Validacion
 {
-    cruces?: IncidenciaValidacion[];
+    cruces?: IncidenciaValidacion[] | null;
     valido: boolean;
     idCarga: string | null;
     totalRegistros: number;

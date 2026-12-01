@@ -78,6 +78,20 @@
         {
             <div class="aviso" role="alert"><strong>La carga no puede continuar porque hay datos que revisar.</strong><p>Revise los errores, corrija el archivo y vuelva a cargarlo. No se ha confirmado la entrega.</p></div>
         }
+        @if(resultado.valido && resultado.avisos.length)
+        {
+            <div id="resumen-advertencias" class="resumen-advertencias" tabindex="-1">
+                <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+                <div>
+                    <h2>{{ resultado.avisos.length | number }} {{ resultado.avisos.length === 1 ? 'advertencia' : 'advertencias' }} en la carga</h2>
+                    <p>Puedes revisar el detalle o continuar al acuse previo. La entrega se registra al confirmar.</p>
+                    <div class="acciones-advertencias">
+                        <button type="button" class="primario" (click)="revisarAdvertencias()">Revisar advertencias</button>
+                        <button type="button" class="secundario" (click)="abrirAcuse(resultado.idCarga!)" [disabled]="ocupado()">Continuar al acuse</button>
+                    </div>
+                </div>
+            </div>
+        }
         <div class="acciones"><button type="button" class="secundario" (click)="nuevaCarga()" [disabled]="ocupado() || exportando()"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Regresar y hacer otra carga</button></div>
         <div class="resultado-cabecera">
             <div><h2>{{ resultado.valido ? 'Archivo validado' : 'Revisa los errores del archivo' }}</h2><p>{{ resultado.totalRegistros | number }} registros válidos · {{ resultado.errores.length | number }} errores · {{ resultado.avisos.length | number }} observaciones</p></div>
@@ -88,7 +102,7 @@
         </div>
         @if(incidencias().length)
         {
-            <div #tablaResultados class="tabla-scroll"><table class="tabla-validacion"><caption class="visually-hidden">Errores y observaciones de la validación</caption><thead><tr>@for(columna of columnasResultado; track columna.campo)
+            <div #tablaResultados class="tabla-scroll" tabindex="-1" aria-label="Resultados de la validación"><table class="tabla-validacion"><caption class="visually-hidden">Errores y observaciones de la validación</caption><thead><tr>@for(columna of columnasResultado; track columna.campo)
                     {
                         <th scope="col" [attr.aria-sort]="estadoOrden(columna.campo)"><button type="button" class="orden-columna" (click)="ordenarResultados(columna.campo)" [attr.aria-label]="columna.nombre + ': ordenar ' + (estadoOrden(columna.campo) === 'ascending' ? 'descendente' : 'ascendente')">{{ columna.nombre }} <i class="fa-solid" [class.fa-sort]="estadoOrden(columna.campo) === 'none'" [class.fa-sort-up]="estadoOrden(columna.campo) === 'ascending'" [class.fa-sort-down]="estadoOrden(columna.campo) === 'descending'" aria-hidden="true"></i></button></th>
                     }</tr></thead><tbody>
@@ -124,7 +138,7 @@
     <div class="acuse-cabecera"><div><span>PRIMER RESPONDIENTE</span><h2 id="titulo-acuse">{{ aceptada() ? 'Acuse definitivo de entrega' : 'Vista previa del acuse' }}</h2></div><button type="button" class="cerrar-acuse" aria-label="Cerrar acuse" (click)="cerrarAcuse()" [disabled]="ocupado()">×</button></div>
     <div class="acuse-resumen" aria-live="polite">
         @if(aceptada(); as carga) { <strong>Entrega recibida · {{ carga.folio }}</strong><span>{{ carga.totalRegistros | number }} registros aceptados</span> }
-        @else { <strong>La entrega aún no está confirmada.</strong><span>{{ validacion()?.avisos?.length ?? 0 | number }} observaciones. Revise la tabla de resultados antes de confirmar.</span> }
+        @else { <strong>La entrega aún no está confirmada.</strong><span>{{ validacion()?.avisos?.length ?? 0 | number }} advertencias.</span> }
     </div>
     <div class="acuse-contenido">
         @if(cargandoAcuse()) { <p role="status"><i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Generando acuse…</p> }
@@ -134,11 +148,11 @@
     <div class="acuse-acciones">
         <button type="button" class="secundario" (click)="cerrarAcuse()" [disabled]="ocupado()">{{ aceptada() ? 'Cerrar' : 'Volver a los resultados' }}</button>
         <button type="button" class="secundario" (click)="descargarAcuse()" [disabled]="!acuseUrl() || ocupado()"><i class="fa-solid fa-download" aria-hidden="true"></i> {{ aceptada() ? 'Descargar acuse PDF' : 'Descargar vista previa' }}</button>
-        @if(!aceptada())
+        @if(!aceptada() && requiereAceptarAdvertencias)
         {
-            <label class="consentimiento-acuse"><input type="checkbox" [(ngModel)]="aceptaNoLocalizados"><span> He revisado las observaciones y acepto los registros no localizados en RND. Estos registros no se enviarán a fiscalías.</span></label>
+            <label class="consentimiento-acuse"><input type="checkbox" [(ngModel)]="aceptaNoLocalizados"><span> Acepto continuar con las advertencias. Los registros no localizados en RND quedan pendientes y no se enviarán a fiscalías.</span></label>
         }
-        @if(!aceptada()) { <button type="button" class="primario" (click)="confirmar()" [disabled]="ocupado() || !acuseUrl() || !aceptaNoLocalizados">{{ ocupado() ? 'Confirmando…' : 'Confirmar entrega' }}</button> }
+        @if(!aceptada()) { <button type="button" class="primario" (click)="confirmar()" [disabled]="ocupado() || !acuseUrl() || (requiereAceptarAdvertencias && !aceptaNoLocalizados)">{{ ocupado() ? 'Confirmando…' : 'Confirmar entrega' }}</button> }
     </div>
 </dialog>
 
