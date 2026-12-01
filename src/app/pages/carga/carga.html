@@ -78,20 +78,6 @@
         {
             <div class="aviso" role="alert"><strong>La carga no puede continuar porque hay datos que revisar.</strong><p>Revise los errores, corrija el archivo y vuelva a cargarlo. No se ha confirmado la entrega.</p></div>
         }
-        @if(resultado.valido && resultado.avisos.length)
-        {
-            <div id="resumen-advertencias" class="resumen-advertencias" tabindex="-1">
-                <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
-                <div>
-                    <h2>{{ resultado.avisos.length | number }} {{ resultado.avisos.length === 1 ? 'advertencia' : 'advertencias' }} en la carga</h2>
-                    <p>Puedes revisar el detalle o continuar al acuse previo. La entrega se registra al confirmar.</p>
-                    <div class="acciones-advertencias">
-                        <button type="button" class="primario" (click)="revisarAdvertencias()">Revisar advertencias</button>
-                        <button type="button" class="secundario" (click)="abrirAcuse(resultado.idCarga!)" [disabled]="ocupado()">Continuar al acuse</button>
-                    </div>
-                </div>
-            </div>
-        }
         <div class="acciones"><button type="button" class="secundario" (click)="nuevaCarga()" [disabled]="ocupado() || exportando()"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Regresar y hacer otra carga</button></div>
         <div class="resultado-cabecera">
             <div><h2>{{ resultado.valido ? 'Archivo validado' : 'Revisa los errores del archivo' }}</h2><p>{{ resultado.totalRegistros | number }} registros válidos · {{ resultado.errores.length | number }} errores · {{ resultado.avisos.length | number }} observaciones</p></div>
@@ -134,6 +120,24 @@
 {
     <section class="tarjeta entrega-finalizada" role="status"><div><strong><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Entrega recibida · {{ carga.folio }}</strong><p>{{ carga.totalRegistros | number }} registros aceptados.</p></div><button type="button" class="secundario" (click)="abrirAcuse(carga.id)">Ver acuse</button></section>
 }
+<dialog #modalAdvertencias class="modal-advertencias" aria-labelledby="titulo-advertencias"
+    aria-describedby="detalle-advertencias" (cancel)="$event.preventDefault(); revisarAdvertencias()">
+    @if(validacion(); as resultado)
+    {
+        <div class="resumen-advertencias">
+            <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+            <div>
+                <h2 id="titulo-advertencias">{{ resultado.avisos.length | number }} {{ resultado.avisos.length === 1 ? 'advertencia' : 'advertencias' }} en la carga</h2>
+                <p id="detalle-advertencias">Puedes revisar el detalle o continuar al acuse previo. La entrega se registra al confirmar.</p>
+                <div class="acciones-advertencias">
+                    <button type="button" class="primario" (click)="revisarAdvertencias()" autofocus>Revisar advertencias</button>
+                    <button type="button" class="secundario" (click)="continuarDesdeAdvertencias()" [disabled]="ocupado()">Continuar al acuse</button>
+                </div>
+            </div>
+        </div>
+    }
+</dialog>
+
 <dialog #modalAcuse class="modal-acuse" aria-labelledby="titulo-acuse" (cancel)="cerrarAcuse($event)">
     <div class="acuse-cabecera"><div><span>PRIMER RESPONDIENTE</span><h2 id="titulo-acuse">{{ aceptada() ? 'Acuse definitivo de entrega' : 'Vista previa del acuse' }}</h2></div><button type="button" class="cerrar-acuse" aria-label="Cerrar acuse" (click)="cerrarAcuse()" [disabled]="ocupado()">×</button></div>
     <div class="acuse-resumen" aria-live="polite">

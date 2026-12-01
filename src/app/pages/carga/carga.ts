@@ -30,6 +30,7 @@ export class CargaPage
     private readonly cargasService = inject(CargasService);
     aceptaNoLocalizados = false;
     readonly ocupado = signal(false);
+    private readonly modalAdvertencias = viewChild<ElementRef<HTMLDialogElement>>('modalAdvertencias');
     private readonly modalProcesando = viewChild<ElementRef<HTMLDialogElement>>('modalProcesando');
     readonly mensaje = signal('');
     readonly validacion = signal<Validacion | null>(null);
@@ -300,8 +301,14 @@ export class CargaPage
                 this.validacion.set(resultado);
                 this.ocupado.set(false);
                 setTimeout(() => {
-                    document.getElementById('resumen-advertencias')?.focus({ preventScroll: true });
+                    if(this.validacion() !== resultado) return;
                     document.getElementById('resultado')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    const modal = this.modalAdvertencias()?.nativeElement;
+                    if(resultado.valido && resultado.avisos.length && modal?.isConnected && !modal.open)
+                    {
+                        this.modalProcesando()?.nativeElement.close();
+                        modal.showModal();
+                    }
                 });
             },
             error: error => this.error(error)
@@ -314,9 +321,18 @@ export class CargaPage
 
     revisarAdvertencias()
     {
+        this.modalAdvertencias()?.nativeElement.close();
         const tabla = this.tablaResultados?.nativeElement;
         tabla?.focus({ preventScroll: true });
         tabla?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    continuarDesdeAdvertencias()
+    {
+        const id = this.validacion()?.idCarga;
+        if(!id || this.ocupado()) return;
+        this.modalAdvertencias()?.nativeElement.close();
+        this.abrirAcuse(id);
     }
 
     confirmar()

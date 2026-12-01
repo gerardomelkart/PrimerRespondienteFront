@@ -124,12 +124,20 @@
     .acuse-acciones button { width: 100%; }
 }
 
+.modal-advertencias {
+    width: min(560px, calc(100% - 32px));
+    padding: 0;
+    border: 0;
+    border-radius: 12px;
+    box-shadow: 0 16px 50px #0004;
+}
+.modal-advertencias::backdrop { background: rgb(24 30 40 / 68%); }
+
 .resumen-advertencias {
     display: flex;
     align-items: flex-start;
     gap: 16px;
     padding: 20px;
-    margin-bottom: 24px;
     border: 1px solid #d6a24c;
     border-inline-start: 5px solid #a65f00;
     border-radius: 8px;
