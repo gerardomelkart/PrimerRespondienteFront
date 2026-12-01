@@ -8,7 +8,67 @@ export class SessionService
 {
     private readonly http = inject(HttpClient);
     private readonly clave = 'eficiencia-ministerial.sesion';
+    private readonly claveActividad = 'eficiencia-ministerial.actividad';
+    private readonly limiteInactividad = 10 * 60_000;
+    private ultimaActividad = 0;
+    private actividadGuardada = 0;
+    private temporizador?: ReturnType<typeof setTimeout>;
+    private eventos?: AbortController;
     readonly sesion = signal<Sesion | null>(this.recuperar());
+
+    constructor()
+    {
+        if(this.sesion()) this.vigilar();
+    }
+
+    sesionActiva(): Sesion | null
+    {
+        const sesion = this.sesion();
+        if(sesion && this.tiempoRestante(sesion) <= 0)
+        {
+            this.cerrar();
+            return null;
+        }
+        return sesion;
+    }
+
+    private tiempoRestante(sesion: Sesion): number
+    {
+        return Math.min(this.ultimaActividad + this.limiteInactividad, Date.parse(sesion.venceUtc)) - Date.now();
+    }
+
+    private registrarActividad = () =>
+    {
+        if(!this.sesionActiva()) return;
+        this.ultimaActividad = Date.now();
+        if(this.ultimaActividad - this.actividadGuardada >= 1000) this.persistirActividad();
+    };
+
+    private persistirActividad()
+    {
+        this.actividadGuardada = this.ultimaActividad;
+        try {
+            sessionStorage.setItem(this.claveActividad, String(this.ultimaActividad));
+        } catch {
+            // La sesión en memoria sigue teniendo vencimiento.
+        }
+    }
+
+    private vigilar()
+    {
+        if(!this.eventos)
+        {
+            this.eventos = new AbortController();
+            const signal = this.eventos.signal;
+            for(const evento of ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart', 'scroll'])
+                window.addEventListener(evento, this.registrarActividad, { signal, passive: true, capture: true });
+            document.addEventListener('visibilitychange', () => this.sesionActiva(), { signal });
+            window.addEventListener('pagehide', () => this.persistirActividad(), { signal });
+        }
+        clearTimeout(this.temporizador);
+        const sesion = this.sesionActiva();
+        if(sesion) this.temporizador = setTimeout(() => this.vigilar(), this.tiempoRestante(sesion));
+    }
 
     private recuperar(): Sesion | null
     {
@@ -16,8 +76,16 @@ export class SessionService
             const datos = sessionStorage.getItem(this.clave);
             if (!datos) return null;
             const sesion: Sesion = JSON.parse(datos);
-            if (sesion?.token && sesion.usuario && Date.parse(sesion.venceUtc) > Date.now()) return sesion;
+            const guardada = Number(sessionStorage.getItem(this.claveActividad));
+            const ahora = Date.now();
+            this.ultimaActividad = guardada > 0 && guardada <= ahora ? guardada : ahora;
+            if (sesion?.token && sesion.usuario && this.tiempoRestante(sesion) > 0)
+            {
+                this.persistirActividad();
+                return sesion;
+            }
             sessionStorage.removeItem(this.clave);
+            sessionStorage.removeItem(this.claveActividad);
         } catch {
             // El navegador puede bloquear el almacenamiento de la pestaña.
         }
@@ -29,9 +97,24 @@ export class SessionService
         this.sesion.set(sesion);
         try {
             if (sesion) sessionStorage.setItem(this.clave, JSON.stringify(sesion));
-            else sessionStorage.removeItem(this.clave);
+            else {
+                sessionStorage.removeItem(this.clave);
+                sessionStorage.removeItem(this.claveActividad);
+            }
         } catch {
             // Con almacenamiento bloqueado, la sesión continúa en memoria.
+        }
+        if(sesion)
+        {
+            this.ultimaActividad = Date.now();
+            this.persistirActividad();
+            this.vigilar();
+        }
+        else
+        {
+            clearTimeout(this.temporizador);
+            this.eventos?.abort();
+            this.eventos = undefined;
         }
     }
 
@@ -42,13 +125,16 @@ export class SessionService
 
     cambiarPassword(passwordActual: string, passwordNueva: string, confirmacion: string)
     {
+        const token = this.sesionActiva()?.token;
         return this.http.post<Sesion>('api/auth/cambiar-password', { passwordActual, passwordNueva, confirmacion })
-            .pipe(tap(sesion => this.guardar(sesion)));
+            .pipe(tap(sesion => { if(token && this.sesionActiva()?.token === token) this.guardar(sesion); }));
     }
 
     cambiarAcceso(idAcceso: number)
     {
-        return this.http.post<Sesion>('api/auth/acceso', { idAcceso }).pipe(tap(sesion => this.guardar(sesion)));
+        const token = this.sesionActiva()?.token;
+        return this.http.post<Sesion>('api/auth/acceso', { idAcceso })
+            .pipe(tap(sesion => { if(token && this.sesionActiva()?.token === token) this.guardar(sesion); }));
     }
 
     cerrar()
@@ -60,14 +146,14 @@ export class SessionService
 export const authInterceptor: HttpInterceptorFn = (request, next) =>
 {
     const session = inject(SessionService);
-    const sesion = session.sesion();
+    const sesion = session.sesionActiva();
     if(sesion && request.url.startsWith('api/'))
     {
         request = request.clone({ setHeaders: { Authorization: `Bearer ${sesion.token}` } });
     }
     return next(request).pipe(catchError((error: HttpErrorResponse) =>
     {
-        if(error.status === 401 && request.url !== 'api/auth/login')
+        if(error.status === 401 && sesion && session.sesion()?.token === sesion.token && request.url !== 'api/auth/login')
         {
             session.cerrar();
         }
