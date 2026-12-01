@@ -203,3 +203,23 @@
 {
     .flecha { transition: none; }
 }
+
+.tarjeta-reporte {
+    margin-block: 20px;
+}
+
+.tarjeta-reporte h2 i {
+    margin-inline-end: 8px;
+    color: #691c32;
+}
+
+.filtros-reporte {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+    gap: 16px;
+    margin-block: 24px;
+}
+
+.estado-reporte {
+    margin: 12px 0 0;
+}

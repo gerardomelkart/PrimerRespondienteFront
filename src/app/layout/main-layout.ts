@@ -1,3 +1,4 @@
+import { NgClass } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { Component, ElementRef, HostListener, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -14,56 +15,80 @@ import { InformesPage } from '../pages/informes/informes';
 
 @Component({
     selector: 'app-main-layout',
-    imports: [PendientesRndPage, FormsModule, InicioPage, CargaPage, UsuariosPage, InformesPage, FiscaliasPage, ReaperturasPage, HistorialPage],
+    imports: [NgClass, PendientesRndPage, FormsModule, InicioPage, CargaPage, UsuariosPage, InformesPage, FiscaliasPage, ReaperturasPage, HistorialPage],
     templateUrl: './main-layout.html',
     styleUrl: './main-layout.css'
 })
 export class MainLayout
 {
     private readonly http = inject(HttpClient);
-    readonly descargandoTablero = signal(false);
-    readonly mensajeTablero = signal('');
-
-    get puedeDescargarTablero() {
-        return this.usuario.rol === 'SUPER_USUARIO' || this.usuario.rol === 'CONSULTA';
+    private crearReporte(titulo: string, descripcion: string, icono: string, ruta: string, archivo: string) {
+        return {
+            titulo, descripcion, icono, ruta, archivo,
+            filtros: { anio: '', mes: '', quincena: '', entidad: '' },
+            catalogo: signal<{ anios: number[]; entidades: { id: number; nombre: string }[] } | null>(null),
+            cargando: signal(false),
+            solicitudFiltros: 0,
+            descargando: signal(false),
+            mensaje: signal('')
+        };
     }
 
-    readonly filtrosTablero = { anio: '', mes: '', quincena: '', entidad: '' };
-    readonly mesesTablero = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
-        'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
-    readonly catalogoTablero = signal<{ anios: number[]; entidades: { id: number; nombre: string }[] } | null>(null);
+    readonly detenciones = this.crearReporte('Detenciones', 'Descarga las detenciones reportadas y el resultado de su cruce con RND.',
+        'fa-file-excel', 'api/informes/detenciones', 'Detenciones.xlsx');
+    readonly tablero = this.crearReporte('Tablero Presidencial', 'Resumen de detenidos localizados en RND por corporación, entidad, municipio y fecha.',
+        'fa-chart-column', 'api/informes/completo/tablero-presidencial', 'Tablero_Presidencial.xlsx');
 
-    cargarFiltrosTablero() {
-        this.catalogoTablero.set(null);
-        Object.assign(this.filtrosTablero, { anio: '', mes: '', quincena: '', entidad: '' });
+    get reportes() {
+        return this.usuario.rol === 'SUPER_USUARIO' || this.usuario.rol === 'CONSULTA'
+            ? [this.detenciones, this.tablero] : [this.detenciones];
+    }
+
+    readonly meses = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+        'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+
+    cargarFiltros(reporte: typeof this.detenciones) {
+        const solicitud = ++reporte.solicitudFiltros;
+        reporte.cargando.set(true);
+        reporte.catalogo.set(null);
+        reporte.mensaje.set('');
+        Object.assign(reporte.filtros, { anio: '', mes: '', quincena: '', entidad: '' });
         const acceso = this.usuario.idAcceso;
-        this.http.get<NonNullable<ReturnType<typeof this.catalogoTablero>>>('api/informes/completo/tablero-presidencial/filtros').subscribe({
-            next: catalogo => { if(this.session.sesion()?.usuario.idAcceso === acceso) this.catalogoTablero.set(catalogo); },
-            error: () => { this.mensajeTablero.set('No fue posible cargar los filtros del tablero.'); }
+        this.http.get<NonNullable<ReturnType<typeof reporte.catalogo>>>(reporte.ruta + '/filtros').subscribe({
+            next: catalogo => {
+                if(solicitud !== reporte.solicitudFiltros) return;
+                if(this.session.sesion()?.usuario.idAcceso === acceso) reporte.catalogo.set(catalogo);
+                reporte.cargando.set(false);
+            },
+            error: () => {
+                if(solicitud !== reporte.solicitudFiltros) return;
+                if(this.session.sesion()?.usuario.idAcceso === acceso) reporte.mensaje.set('No fue posible cargar los filtros.');
+                reporte.cargando.set(false);
+            }
         });
     }
 
-    descargarTablero() {
-        if(!this.puedeDescargarTablero || this.descargandoTablero()) return;
-        this.desplegable = null;
-        this.menuAbierto = false;
-        this.descargandoTablero.set(true);
-        this.mensajeTablero.set('Generando Tablero Presidencial…');
-        this.http.get('api/informes/completo/tablero-presidencial', { responseType: 'blob', params: Object.fromEntries(
-            Object.entries(this.filtrosTablero).filter(([, valor]) => valor !== '')) }).subscribe({
+    descargarReporte(reporte: typeof this.detenciones) {
+        if(!this.reportes.includes(reporte) || reporte.descargando()) return;
+        const acceso = this.usuario.idAcceso;
+        reporte.descargando.set(true);
+        reporte.mensaje.set('Generando el Excel…');
+        const params = Object.fromEntries(Object.entries(reporte.filtros).filter(([, valor]) => valor !== ''));
+        this.http.get(reporte.ruta, { responseType: 'blob', params }).subscribe({
             next: archivo => {
+                reporte.descargando.set(false);
+                if(this.session.sesion()?.usuario.idAcceso !== acceso) return;
                 const url = URL.createObjectURL(archivo);
                 const enlace = document.createElement('a');
                 enlace.href = url;
-                enlace.download = 'Tablero_Presidencial.xlsx';
+                enlace.download = reporte.archivo;
                 enlace.click();
                 setTimeout(() => URL.revokeObjectURL(url), 1000);
-                this.descargandoTablero.set(false);
-                this.mensajeTablero.set('');
+                reporte.mensaje.set('');
             },
             error: () => {
-                this.descargandoTablero.set(false);
-                this.mensajeTablero.set('No fue posible descargar el Tablero Presidencial.');
+                reporte.descargando.set(false);
+                if(this.session.sesion()?.usuario.idAcceso === acceso) reporte.mensaje.set('No fue posible descargar el reporte.');
             }
         });
     }
@@ -181,10 +206,7 @@ export class MainLayout
         {
             return;
         }
-        if(pagina === 'reportes-excel') {
-            if(!this.puedeDescargarTablero) return;
-            this.cargarFiltrosTablero();
-        }
+        if(pagina === 'reportes-excel') this.reportes.forEach(reporte => this.cargarFiltros(reporte));
         this.pagina = pagina;
         this.menuAbierto = false;
         this.desplegable = null;

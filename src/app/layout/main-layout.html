@@ -32,11 +32,9 @@
                     @if(desplegable === 'informes')
                     {
                         <div id="menu-informes" class="nav-panel">
-                            @if(puedeDescargarTablero) {
-                                <button type="button" (click)="navegar('reportes-excel')" [class.selected]="pagina === 'reportes-excel'">
-                                    <i class="fa-solid fa-file-excel" aria-hidden="true"></i> Reportes Excel
-                                </button>
-                            }
+                            <button type="button" (click)="navegar('reportes-excel')" [class.selected]="pagina === 'reportes-excel'">
+                                <i class="fa-solid fa-file-excel" aria-hidden="true"></i> Reportes Excel
+                            </button>
                             @if(puedeCargar || puedeFiscalias || usuario.rol === 'CONSULTA') {
                                 <button type="button" [class.selected]="pagina === 'historial'" (click)="navegar('historial')"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> Historial de cargas</button>
                             }
@@ -96,56 +94,60 @@
     </div>
 
     <main class="contenido">
-        @if(mensajeTablero()) { <p class="aviso" role="status">{{ mensajeTablero() }}</p> }
         <div class="ruta">Eficiencia Ministerial <span>/</span> Primer Respondiente <span>/</span> {{ tituloPagina }}</div>
         @if(pagina === 'historial' && (puedeCargar || puedeFiscalias || usuario.rol === 'CONSULTA')) { <app-historial /> }
-        @if(pagina === 'reportes-excel' && puedeDescargarTablero) {
+        @if(pagina === 'reportes-excel') {
             <h1>Reportes Excel</h1>
-            <section class="tarjeta" aria-labelledby="titulo-tablero">
-                <h2 id="titulo-tablero"><i class="fa-solid fa-chart-column" aria-hidden="true"></i> Tablero Presidencial</h2>
-                <p class="muted">Resumen de detenidos localizados en RND por corporación, entidad, municipio y fecha.</p>
-                @if(catalogoTablero(); as c) {
-                    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:16px;margin:24px 0">
-                        <label>Año
-                            <select [(ngModel)]="filtrosTablero.anio">
-                                <option value="">Todos los años</option>
-                                @for(a of c.anios; track a; let i = $index) {
-                                    <option [value]="a">{{ a }}</option>
-                                }
-                            </select>
-                        </label>
-                        <label>Mes
-                            <select [(ngModel)]="filtrosTablero.mes">
-                                <option value="">Todos los meses</option>
-                                @for(m of mesesTablero; track m; let i = $index) {
-                                    <option [value]="i + 1">{{ m }}</option>
-                                }
-                            </select>
-                        </label>
-                        <label>Quincena
-                            <select [(ngModel)]="filtrosTablero.quincena">
-                                <option value="">Ambas quincenas</option>
-                                @for(q of [1, 2]; track q; let i = $index) {
-                                    <option [value]="q">{{ q === 1 ? 'Primera quincena' : 'Segunda quincena' }}</option>
-                                }
-                            </select>
-                        </label>
-                        <label>Entidad
-                            <select [(ngModel)]="filtrosTablero.entidad">
-                                <option value="">Todas las de mi acceso</option>
-                                @for(e of c.entidades; track e.id; let i = $index) {
-                                    <option [value]="e.id">{{ e.nombre }}</option>
-                                }
-                            </select>
-                        </label>
-                    </div>
-                    <button type="button" class="primario" (click)="descargarTablero()" [disabled]="descargandoTablero()">
-                        <i class="fa-solid fa-file-excel" aria-hidden="true"></i> Descargar Excel
-                    </button>
-                } @else {
-                    <button type="button" class="secundario" (click)="cargarFiltrosTablero()">Actualizar filtros</button>
-                }
-            </section>
+            @for(reporte of reportes; track reporte.ruta; let i = $index) {
+                <section class="tarjeta tarjeta-reporte" [attr.aria-labelledby]="'titulo-reporte-' + i">
+                    <h2 [id]="'titulo-reporte-' + i"><i class="fa-solid" [ngClass]="reporte.icono" aria-hidden="true"></i> {{ reporte.titulo }}</h2>
+                    <p class="muted">{{ reporte.descripcion }}</p>
+                    @if(reporte.catalogo(); as c) {
+                        <div class="filtros-reporte">
+                            <label>Año
+                                <select [(ngModel)]="reporte.filtros.anio">
+                                    <option value="">Todos los años</option>
+                                    @for(a of c.anios; track a; let i = $index) {
+                                        <option [value]="a">{{ a }}</option>
+                                    }
+                                </select>
+                            </label>
+                            <label>Mes
+                                <select [(ngModel)]="reporte.filtros.mes">
+                                    <option value="">Todos los meses</option>
+                                    @for(m of meses; track m; let i = $index) {
+                                        <option [value]="i + 1">{{ m }}</option>
+                                    }
+                                </select>
+                            </label>
+                            <label>Quincena
+                                <select [(ngModel)]="reporte.filtros.quincena">
+                                    <option value="">Ambas quincenas</option>
+                                    @for(q of [1, 2]; track q; let i = $index) {
+                                        <option [value]="q">{{ q === 1 ? 'Primera quincena' : 'Segunda quincena' }}</option>
+                                    }
+                                </select>
+                            </label>
+                            <label>Entidad
+                                <select [(ngModel)]="reporte.filtros.entidad">
+                                    <option value="">Todas las de mi acceso</option>
+                                    @for(e of c.entidades; track e.id; let i = $index) {
+                                        <option [value]="e.id">{{ e.nombre }}</option>
+                                    }
+                                </select>
+                            </label>
+                        </div>
+                        <button type="button" class="primario" (click)="descargarReporte(reporte)" [disabled]="reporte.descargando()">
+                            <i class="fa-solid fa-file-excel" aria-hidden="true"></i> Descargar Excel
+                        </button>
+                    } @else if(reporte.cargando()) {
+                        <p role="status">Cargando filtros…</p>
+                    } @else {
+                        <button type="button" class="secundario" (click)="cargarFiltros(reporte)">Actualizar filtros</button>
+                    }
+                    @if(reporte.mensaje()) { <p class="estado-reporte" role="status">{{ reporte.mensaje() }}</p> }
+                </section>
+            }
         }
         @if(pagina === 'inicio') { <app-inicio (ir)="navegar($event)" /> }
         @if(pagina === 'fiscalias' && puedeFiscalias) { <app-fiscalias /> }
