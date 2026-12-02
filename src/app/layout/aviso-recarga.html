@@ -1,4 +1,4 @@
-<dialog #aviso aria-labelledby="titulo-recarga" aria-describedby="descripcion-recarga">
+<dialog #aviso (cancel)="cerrar()" aria-labelledby="titulo-recarga" aria-describedby="descripcion-recarga">
     <header>
         <i class="fa-solid fa-bell" aria-hidden="true"></i>
         <h2 id="titulo-recarga">Actualización de Primer Respondiente</h2>
@@ -15,6 +15,6 @@
                 </li>
             }
         </ul>
-        <footer><button type="button" class="secundario" autofocus (click)="aviso.close()">Cerrar</button></footer>
+        <footer><button type="button" class="secundario" autofocus (click)="cerrar()">Cerrar</button></footer>
     </div>
 </dialog>

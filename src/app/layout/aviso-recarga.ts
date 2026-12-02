@@ -1,8 +1,8 @@
 import { DatePipe } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
-import { Component, ElementRef, afterRenderEffect, effect, inject, input, output, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, afterRenderEffect, computed, effect, inject, input, output, signal, viewChild } from '@angular/core';
 
-interface Periodo { inicio: string; fin: string; }
+import { AvisoFiscalia, AvisosFiscaliaService } from '../core/services/avisos-fiscalia.service';
 
 @Component({
     selector: 'app-aviso-recarga',
@@ -12,32 +12,39 @@ interface Periodo { inicio: string; fin: string; }
 })
 export class AvisoRecarga {
     readonly acceso = input.required<number | undefined>();
-    readonly periodos = signal<Periodo[]>([]);
-    readonly irACarga = output<Periodo>();
+    private readonly avisos = inject(AvisosFiscaliaService);
+    private readonly recibidos = signal<AvisoFiscalia[]>([]);
+    private readonly cerrado = signal(false);
+    readonly periodos = computed(() => this.recibidos().filter(aviso => !this.avisos.oculto(aviso)));
+    readonly irACarga = output<AvisoFiscalia>();
     private readonly http = inject(HttpClient);
     private readonly dialogo = viewChild.required<ElementRef<HTMLDialogElement>>('aviso');
 
     constructor() {
         effect(onCleanup => {
             this.acceso();
-            const solicitud = this.http.get<{ avisos?: Periodo[] }>('api/fiscalias/catalogos').subscribe({
-                next: catalogos => this.periodos.set(catalogos.avisos ?? []),
-                error: () => this.periodos.set([])
+            this.cerrado.set(false);
+            const solicitud = this.http.get<{ avisos?: AvisoFiscalia[] }>('api/fiscalias/catalogos').subscribe({
+                next: catalogos => this.recibidos.set(catalogos.avisos ?? []),
+                error: () => this.recibidos.set([])
             });
             onCleanup(() => {
                 solicitud.unsubscribe();
-                this.periodos.set([]);
+                this.recibidos.set([]);
             });
         });
         afterRenderEffect(() => {
             const dialogo = this.dialogo().nativeElement;
-            if(this.periodos().length && !dialogo.open) dialogo.showModal();
-            if(!this.periodos().length && dialogo.open) dialogo.close();
+            const mostrar = !this.cerrado() && this.periodos().length > 0;
+            if(mostrar && !dialogo.open) dialogo.showModal();
+            if(!mostrar && dialogo.open) dialogo.close();
         });
     }
 
-    abrirCarga(periodo: Periodo) {
-        this.dialogo().nativeElement.close();
+    cerrar() { this.cerrado.set(true); }
+
+    abrirCarga(periodo: AvisoFiscalia) {
+        this.cerrar();
         this.irACarga.emit(periodo);
     }
 }

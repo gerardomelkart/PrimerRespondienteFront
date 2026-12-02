@@ -1,4 +1,4 @@
-@for(p of opciones()?.avisos ?? []; track p.inicio) {
+@for(p of avisosPendientes; track p.inicio) {
     <div class="aviso">
         <p>Recarga pendiente del {{ p.inicio | date:'dd/MM/yyyy' }} al {{ p.fin | date:'dd/MM/yyyy' }}.</p>
         <button type="button" class="secundario" [disabled]="ocupado()" (click)="descargarDesdeAviso(p)">

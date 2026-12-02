@@ -1,3 +1,4 @@
+import { AvisoFiscalia, AvisosFiscaliaService } from '../../core/services/avisos-fiscalia.service';
 import { SessionService } from '../../core/services/session.service';
 import { Component, ElementRef, Input, afterRenderEffect, inject, signal, viewChild } from '@angular/core';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
@@ -8,7 +9,7 @@ import { Subscription } from 'rxjs';
 
 interface Entrega { omitidos?: number; id: number; folio: string; inicio: string; fin: string; recibidos: number; noRecibidos: number; }
 interface Validacion { omitidos?: number; previo?: string; esperados: number; recibidos: number; noRecibidos: number; errores: { fila: number | null; campo: string; detalle: string }[]; }
-interface Opciones { avisos?: { inicio: string; fin: string }[]; enCorreccion?: { inicio:string; nombre:string }[]; entregas: Entrega[]; periodos: { inicio: string; fin: string; nombre: string }[]; }
+interface Opciones { avisos?: AvisoFiscalia[]; enCorreccion?: { inicio:string; nombre:string }[]; entregas: Entrega[]; periodos: { inicio: string; fin: string; nombre: string }[]; }
 @Component({
     selector: 'app-fiscalias', imports: [FormsModule, DecimalPipe, DatePipe], templateUrl: './fiscalias.html', styleUrls: ['../carga/carga.css', './fiscalias.css']
 })
@@ -17,6 +18,16 @@ export class FiscaliasPage
     private readonly espera = viewChild<ElementRef<HTMLDialogElement>>('espera');
     private readonly http = inject(HttpClient);
     readonly esSuper = inject(SessionService).sesion()?.usuario.rol === 'SUPER_USUARIO';
+
+    private readonly avisosFiscalia = inject(AvisosFiscaliaService);
+    get avisosPendientes() {
+        return (this.opciones()?.avisos ?? []).filter(aviso => !this.avisosFiscalia.oculto(aviso, this.entidad));
+    }
+
+    private ocultarAviso(inicio: string, fin: string) {
+        const aviso = this.opciones()?.avisos?.find(p => this.valor(p) === inicio + '|' + fin);
+        if(aviso) this.avisosFiscalia.ocultar(aviso, this.entidad);
+    }
 
     private quincenaAviso?: { inicio: string; fin: string };
 
@@ -229,6 +240,7 @@ export class FiscaliasPage
         if(confirmar) {
             this.peticion = this.http.post<Entrega>('api/fiscalias/confirmar', form, { params: this.parametros(inicio, fin) }).subscribe({
                 next: entrega => {
+                    this.ocultarAviso(inicio, fin);
                     this.entrega.set(entrega);
                     this.opciones.update(o => o && ({ ...o, entregas: [...(o.entregas ?? []).filter(e => e.id !== entrega.id), entrega] }));
                     this.ocupado.set(false); this.abrirAcuse();
@@ -292,6 +304,7 @@ export class FiscaliasPage
                 const url = URL.createObjectURL(archivo); const enlace = document.createElement('a');
                 const fecha = (v: string) => v.split('-').reverse().join('-');
                 enlace.href = url; enlace.download = `Plantilla_Fiscalia_${fecha(inicio)}_al_${fecha(fin)}.xlsx`; enlace.click();
+                this.ocultarAviso(inicio, fin);
                 this.plantillaDescargada.set(true);
                 setTimeout(() => URL.revokeObjectURL(url), 1000); this.ocupado.set(false);
             },
