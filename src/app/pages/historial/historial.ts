@@ -34,7 +34,9 @@ interface Entrega {
 export class HistorialPage implements OnDestroy {
     private http = inject(HttpClient);
     private sanitizer = inject(DomSanitizer);
-    readonly administrador = inject(SessionService).sesion()?.usuario.rol === 'SUPER_USUARIO';
+    private readonly rol = inject(SessionService).sesion()?.usuario.rol;
+    readonly administrador = this.rol === 'SUPER_USUARIO';
+    readonly buscarPorModulo = this.administrador || this.rol === 'CONSULTA';
     readonly modal = viewChild.required<ElementRef<HTMLDialogElement>>('modal');
     readonly filas = signal<Entrega[]>([]);
     readonly usuarios = computed(() => [...new Set(this.filas().map(f => f.usuario))].sort());
@@ -48,7 +50,8 @@ export class HistorialPage implements OnDestroy {
         const texto = this.texto().trim().toLocaleLowerCase('es');
         const clave = this.columna();
         return this.filas().filter(f => (!this.usuario() || f.usuario === this.usuario()) &&
-            [f.modulo, f.folio, f.usuario].some(v => v.toLocaleLowerCase('es').includes(texto)))
+            (f.folio.toLocaleLowerCase('es').includes(texto) || f.usuario.toLocaleLowerCase('es').includes(texto) ||
+                (this.buscarPorModulo && f.modulo.toLocaleLowerCase('es').includes(texto))))
             .sort((a,b) => String(a[clave]).localeCompare(String(b[clave]), 'es', {numeric:true}) * this.sentido());
     });
     readonly paginas = computed(() => Math.max(1, Math.ceil(this.filtradas().length / this.tamano())));

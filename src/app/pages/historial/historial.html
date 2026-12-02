@@ -8,7 +8,7 @@
                 @for(u of usuarios(); track u) { <option [value]="u">{{u}}</option> }
             </select></label>
         }
-        <label>Buscar carga<input type="search" placeholder="Folio, usuario o módulo" [ngModel]="texto()" (ngModelChange)="texto.set($event); pagina.set(0)"></label>
+        <label>Buscar carga<input type="search" [placeholder]="buscarPorModulo ? 'Folio, usuario o módulo' : 'Folio o usuario'" [ngModel]="texto()" (ngModelChange)="texto.set($event); pagina.set(0)"></label>
     </div>
     @if(estado()) { <p role="status">{{estado()}}</p> }
     @else if(!filtradas().length) { <p>No hay entregas para esta consulta.</p> }
