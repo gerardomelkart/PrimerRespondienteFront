@@ -1,5 +1,5 @@
 import { SessionService } from '../../core/services/session.service';
-import { Component, ElementRef, afterRenderEffect, inject, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, Input, afterRenderEffect, inject, signal, viewChild } from '@angular/core';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -18,12 +18,34 @@ export class FiscaliasPage
     private readonly http = inject(HttpClient);
     readonly esSuper = inject(SessionService).sesion()?.usuario.rol === 'SUPER_USUARIO';
 
-    descargarDesdeAviso(periodo: { inicio: string; fin: string }) {
-        if(this.ocupado()) return;
+    private quincenaAviso?: { inicio: string; fin: string };
+
+    @Input() set periodoAviso(periodo: { inicio: string; fin: string } | undefined) {
+        this.quincenaAviso = periodo;
+        if(!this.ocupado()) this.seleccionarQuincenaAviso();
+    }
+
+    private seleccionarQuincenaAviso() {
+        const aviso = this.quincenaAviso;
+        if(!aviso || !this.opciones()) return;
+        this.quincenaAviso = undefined;
+        if(this.opciones()?.periodos.some(periodo => this.valor(periodo) === this.valor(aviso))) {
+            this.seleccionarPeriodo(aviso);
+        } else {
+            this.mensaje.set('La quincena del aviso ya no está disponible para cargar.');
+        }
+    }
+
+    private seleccionarPeriodo(periodo: { inicio: string; fin: string }) {
         this.cambiarQuincena();
         this.anio = periodo.inicio.slice(0, 4);
         this.mes = periodo.inicio.slice(5, 7);
         this.periodo = this.valor(periodo);
+    }
+
+    descargarDesdeAviso(periodo: { inicio: string; fin: string }) {
+        if(this.ocupado()) return;
+        this.seleccionarPeriodo(periodo);
         this.descargar();
     }
 
@@ -256,7 +278,7 @@ export class FiscaliasPage
     {
         this.ocupado.set(true); this.mensaje.set('');
         this.peticion = this.http.get<Opciones>('api/fiscalias/catalogos', { params: this.parametros() }).subscribe({
-            next: opciones => { this.opciones.set(opciones); this.anio = ''; this.cambiarAnio(); this.ocupado.set(false); },
+            next: opciones => { this.opciones.set(opciones); this.anio = ''; this.cambiarAnio(); this.ocupado.set(false); this.seleccionarQuincenaAviso(); },
             error: e => { this.ocupado.set(false); this.mensaje.set(e.status === 403 ? 'Este acceso no tiene permiso para la plantilla.' : 'No fue posible obtener los periodos. Intente nuevamente.'); }
         });
     }

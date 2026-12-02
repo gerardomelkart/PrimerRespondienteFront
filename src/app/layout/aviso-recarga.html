@@ -9,17 +9,12 @@
             @for(periodo of periodos(); track periodo.inicio) {
                 <li>
                     <strong>{{ periodo.inicio | date:'dd/MM/yyyy' }} al {{ periodo.fin | date:'dd/MM/yyyy' }}</strong>
-                    <button type="button" class="primario" [disabled]="!!descargando()" (click)="descargar(periodo)">
-                        @if(descargando() === periodo.inicio) {
-                            <i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Descargando…
-                        } @else {
-                            <i class="fa-solid fa-file-excel" aria-hidden="true"></i> Descargar plantilla
-                        }
+                    <button type="button" class="primario" (click)="abrirCarga(periodo)">
+                        Ir a cargar plantilla
                     </button>
                 </li>
             }
         </ul>
-        @if(error()) { <p role="alert">{{ error() }}</p> }
         <footer><button type="button" class="secundario" autofocus (click)="aviso.close()">Cerrar</button></footer>
     </div>
 </dialog>
