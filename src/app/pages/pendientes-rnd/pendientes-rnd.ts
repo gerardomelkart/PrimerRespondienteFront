@@ -1,7 +1,9 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, DestroyRef, inject, signal, viewChild, ElementRef } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { finalize } from 'rxjs';
 import { HttpClient } from '@angular/common/http';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 
 interface EntregaPendiente {
@@ -13,6 +15,12 @@ interface EntregaPendiente {
     pendientes: number;
 }
 
+interface ResultadoPendientes {
+    localizados: number;
+    pendientes: number;
+    referenciasConOtraFecha?: number[];
+}
+
 @Component({
     selector: 'app-pendientes-rnd',
     imports: [FormsModule, DecimalPipe],
@@ -22,22 +30,42 @@ interface EntregaPendiente {
         .paso-archivo { margin-top:24px; }
         .arrastre { margin:16px 0; }
         .arrastre input[hidden] { display:none; }
-        .referencias { overflow-wrap:anywhere; }
+        .resultado-cruce { margin-bottom:24px; }
+        .detalle-cruce { max-height:350px; overflow:auto; margin-top:16px; }
+        .resultado-cabecera { flex-wrap:wrap; }
         .accion-cruce { display:flex; justify-content:flex-end; }
     `],
     template: `
         <h1>Pendientes RND</h1>
         <p class="muted">Corrige los registros no localizados o vuelve a intentar el cruce con los mismos datos.</p>
         @if(mensaje()) { <p class="aviso" role="status">{{ mensaje() }}</p> }
-        @if(referenciasConOtraFecha().length) {
-            <div class="aviso" role="status">
-                <strong>Advertencia: {{ referenciasConOtraFecha().length }} coincidencias de nombre con otra fecha</strong>
-                <div>Estas filas siguen pendientes. Revisa la fecha de detención en el Excel.</div>
-                <details>
-                    <summary>Ver referencias del Excel</summary>
-                    <p class="referencias">{{ referenciasConOtraFecha().join(', ') }}</p>
-                </details>
-            </div>
+        @if(resultado(); as cruce) {
+            <section class="tarjeta resultado-cruce" aria-labelledby="titulo-resultado">
+                <div class="resultado-cabecera">
+                    <div>
+                        <h2 id="titulo-resultado">Resultado de la búsqueda</h2>
+                        <p>{{ cruce.localizados | number }} localizados · {{ cruce.pendientes | number }} pendientes · {{ referenciasConOtraFecha().length | number }} advertencias</p>
+                    </div>
+                    <button type="button" class="secundario" (click)="abrirAcuse()">
+                        <i class="fa-solid fa-file-pdf" aria-hidden="true"></i> Ver acuse del periodo
+                    </button>
+                </div>
+                @if(referenciasConOtraFecha().length) {
+                    <details #detalleAdvertencias>
+                        <summary>Revisar advertencias</summary>
+                        <div class="detalle-cruce" tabindex="0" aria-label="Tabla de advertencias del cruce">
+                            <table class="tabla-validacion">
+                                <thead><tr><th scope="col">Referencia del Excel</th><th scope="col">Advertencia</th></tr></thead>
+                                <tbody>
+                                    @for(referencia of referenciasConOtraFecha(); track referencia) {
+                                        <tr><td>{{ referencia }}</td><td>El nombre coincide con otra fecha de detención. Revisa la fecha y el folio RND de esta fila.</td></tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </details>
+                }
+            </section>
         }
         @if(entregas().length) {
             <section class="tarjeta">
@@ -104,6 +132,36 @@ interface EntregaPendiente {
         } @else if(ocupado()) {
             <p role="status">Consultando entregas…</p>
         }
+        <dialog #modalAdvertencias class="modal-advertencias" aria-labelledby="titulo-advertencias-pendientes"
+            aria-describedby="detalle-advertencias-pendientes" (cancel)="$event.preventDefault(); revisarAdvertencias()">
+            <div class="resumen-advertencias">
+                <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+                <div>
+                    <h2 id="titulo-advertencias-pendientes">{{ referenciasConOtraFecha().length | number }} {{ referenciasConOtraFecha().length === 1 ? 'advertencia' : 'advertencias' }} en la búsqueda</h2>
+                    <p id="detalle-advertencias-pendientes">Hay nombres que coinciden con otra fecha de detención. Esos registros siguen pendientes. Puedes revisar las referencias o abrir el acuse actualizado del periodo.</p>
+                    <div class="acciones-advertencias">
+                        <button type="button" class="primario" (click)="revisarAdvertencias()" autofocus>Revisar advertencias</button>
+                        <button type="button" class="secundario" (click)="abrirAcuse()">Continuar al acuse</button>
+                    </div>
+                </div>
+            </div>
+        </dialog>
+        <dialog #modalAcuse class="modal-acuse" aria-labelledby="titulo-acuse-pendientes" (close)="liberarAcuse()">
+            <div class="acuse-cabecera">
+                <div><span>PRIMER RESPONDIENTE</span><h2 id="titulo-acuse-pendientes">Acuse actualizado del periodo</h2></div>
+                <button type="button" class="cerrar-acuse" aria-label="Cerrar acuse" (click)="modalAcuse.close()">×</button>
+            </div>
+            <div class="acuse-resumen"><strong>{{ entregaProcesada?.folio }}</strong><span>{{ entregaProcesada?.inicio?.slice(0,10) }} al {{ entregaProcesada?.fin?.slice(0,10) }}</span></div>
+            <div class="acuse-contenido">
+                @if(cargandoAcuse()) { <p role="status"><i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Generando acuse…</p> }
+                @if(errorAcuse()) { <div class="aviso" role="alert">No fue posible abrir el acuse. <button type="button" class="secundario" (click)="abrirAcuse()">Reintentar</button></div> }
+                @if(acuse(); as pdf) { <iframe [src]="pdf" title="Acuse actualizado del periodo"></iframe> }
+            </div>
+            <div class="acuse-acciones">
+                <button type="button" class="secundario" (click)="modalAcuse.close()">Cerrar</button>
+                <button type="button" class="primario" [disabled]="!acuse()" (click)="descargarAcuse()"><i class="fa-solid fa-download" aria-hidden="true"></i> Descargar acuse PDF</button>
+            </div>
+        </dialog>
         <dialog #modalCruce class="loading-carga" aria-labelledby="titulo-cruce-rnd"
             aria-describedby="detalle-cruce-rnd" (cancel)="$event.preventDefault()">
             <div class="loading-carga-contenido" tabindex="-1" autofocus>
@@ -120,7 +178,18 @@ export class PendientesRndPage {
     readonly entregas = signal<EntregaPendiente[]>([]);
     readonly ocupado = signal(false);
     readonly mensaje = signal('');
-    readonly referenciasConOtraFecha = signal<number[]>([]);
+    private readonly sanitizer = inject(DomSanitizer);
+    private readonly destruccion = inject(DestroyRef);
+    private readonly modalAdvertencias = viewChild.required<ElementRef<HTMLDialogElement>>('modalAdvertencias');
+    private readonly modalAcuse = viewChild.required<ElementRef<HTMLDialogElement>>('modalAcuse');
+    private readonly detalleAdvertencias = viewChild<ElementRef<HTMLDetailsElement>>('detalleAdvertencias');
+    readonly resultado = signal<ResultadoPendientes | null>(null);
+    readonly referenciasConOtraFecha = () => this.resultado()?.referenciasConOtraFecha ?? [];
+    readonly acuse = signal<SafeResourceUrl | null>(null);
+    readonly cargandoAcuse = signal(false);
+    readonly errorAcuse = signal(false);
+    private urlAcuse?: string;
+    entregaProcesada?: EntregaPendiente;
     seleccion?: EntregaPendiente;
     guardado?: File;
     private entregaDescargada?: string;
@@ -135,7 +204,7 @@ export class PendientesRndPage {
         this.guardado = undefined;
         this.arrastrando = false;
         this.mensaje.set('');
-        this.referenciasConOtraFecha.set([]);
+        this.resultado.set(null);
     }
 
     arrastrando = false;
@@ -162,15 +231,62 @@ export class PendientesRndPage {
         this.seleccionar(evento.dataTransfer?.files[0]);
     }
 
-    constructor() { this.cargar(); }
+    constructor() {
+        this.destruccion.onDestroy(() => this.liberarAcuse());
+        this.cargar();
+    }
 
-    private cargar(resultado = '') {
+    revisarAdvertencias() {
+        this.modalAdvertencias().nativeElement.close();
+        const detalle = this.detalleAdvertencias()?.nativeElement;
+        if(detalle) {
+            detalle.open = true;
+            detalle.querySelector('summary')?.focus();
+        }
+    }
+
+    abrirAcuse() {
+        const entrega = this.entregaProcesada;
+        if(!entrega || this.cargandoAcuse()) return;
+        this.modalAdvertencias().nativeElement.close();
+        const dialogo = this.modalAcuse().nativeElement;
+        if(!dialogo.open) dialogo.showModal();
+        this.liberarAcuse();
+        this.errorAcuse.set(false);
+        this.cargandoAcuse.set(true);
+        this.http.get('api/historial/cargas/' + entrega.id + '/acuse', { responseType: 'blob' })
+            .pipe(takeUntilDestroyed(this.destruccion), finalize(() => this.cargandoAcuse.set(false)))
+            .subscribe({
+                next: pdf => {
+                    if(!dialogo.open) return;
+                    this.urlAcuse = URL.createObjectURL(pdf);
+                    this.acuse.set(this.sanitizer.bypassSecurityTrustResourceUrl(this.urlAcuse));
+                },
+                error: () => this.errorAcuse.set(true)
+            });
+    }
+
+    liberarAcuse() {
+        if(this.urlAcuse) URL.revokeObjectURL(this.urlAcuse);
+        this.urlAcuse = undefined;
+        this.acuse.set(null);
+    }
+
+    descargarAcuse() {
+        if(!this.urlAcuse || !this.entregaProcesada) return;
+        const enlace = document.createElement('a');
+        enlace.href = this.urlAcuse;
+        enlace.download = 'Acuse_' + this.entregaProcesada.folio + '.pdf';
+        enlace.click();
+    }
+
+    private cargar() {
         this.ocupado.set(true);
         this.http.get<EntregaPendiente[]>(this.ruta).subscribe({
             next: entregas => {
                 this.entregas.set(entregas);
                 this.seleccion = entregas.find(e => e.id === this.seleccion?.id);
-                this.mensaje.set(resultado || (entregas.length ? '' : 'No hay registros pendientes para tu acceso.'));
+                this.mensaje.set(entregas.length || this.resultado() ? '' : 'No hay registros pendientes para tu acceso.');
                 this.ocupado.set(false);
             },
             error: () => {
@@ -205,20 +321,25 @@ export class PendientesRndPage {
 
     cruzar(modal: HTMLDialogElement) {
         const archivo = this.guardado;
-        if(!archivo || !this.seleccion || !this.descargaDisponible || this.ocupado()) return;
+        const entrega = this.seleccion;
+        if(!archivo || !entrega || !this.descargaDisponible || this.ocupado()) return;
         const datos = new FormData();
         datos.append('archivo', archivo);
         this.mensaje.set('');
-        this.referenciasConOtraFecha.set([]);
+        this.resultado.set(null);
         modal.showModal();
         this.ocupado.set(true);
-        this.http.post<{ localizados: number; pendientes: number; referenciasConOtraFecha?: number[] }>(this.ruta + '/' + this.seleccion.id + '/cruzar', datos)
-            .pipe(finalize(() => modal.close())).subscribe({
+        this.http.post<ResultadoPendientes>(this.ruta + '/' + entrega.id + '/cruzar', datos)
+            .pipe(takeUntilDestroyed(this.destruccion), finalize(() => modal.close())).subscribe({
                 next: resultado => {
-                    this.referenciasConOtraFecha.set(resultado.referenciasConOtraFecha ?? []);
+                    this.resultado.set(resultado);
+                    this.entregaProcesada = entrega;
                     this.guardado = undefined;
                     this.entregaDescargada = undefined;
-                    this.cargar('Localizados: ' + resultado.localizados + ' · Aún pendientes: ' + resultado.pendientes);
+                    this.cargar();
+                    modal.close();
+                    if(this.referenciasConOtraFecha().length) this.modalAdvertencias().nativeElement.showModal();
+                    else this.abrirAcuse();
                 },
                 error: error => {
                     this.mensaje.set(error.error?.mensaje || 'No fue posible completar el cruce.');
