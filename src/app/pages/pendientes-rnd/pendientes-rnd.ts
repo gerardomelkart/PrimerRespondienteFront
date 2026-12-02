@@ -1,4 +1,6 @@
 import { Component, inject, signal } from '@angular/core';
+import { DecimalPipe } from '@angular/common';
+import { finalize } from 'rxjs';
 import { HttpClient } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 
@@ -13,7 +15,7 @@ interface EntregaPendiente {
 
 @Component({
     selector: 'app-pendientes-rnd',
-    imports: [FormsModule],
+    imports: [FormsModule, DecimalPipe],
     styleUrl: '../carga/carga.css',
     styles: [`
         .entrega select { width:100%; }
@@ -56,9 +58,24 @@ interface EntregaPendiente {
                     } @else {
                         <div class="arrastre" [class.con-archivo]="guardado" [class.arrastrando]="arrastrando"
                             (dragover)="$event.preventDefault(); arrastrando=!ocupado()" (dragleave)="arrastrando=false" (drop)="soltar($event)">
-                            <i class="fa-solid" [class.fa-file-excel]="guardado" [class.fa-cloud-arrow-up]="!guardado" aria-hidden="true"></i>
-                            <strong>{{ guardado?.name || 'Arrastra aquí el Excel de pendientes' }}</strong>
-                            <span>Formato .xlsx</span>
+                            @if(guardado; as seleccionado) {
+                                <div class="archivo-seleccionado" role="status">
+                                    <i class="fa-solid fa-file-excel archivo-icono" aria-hidden="true"></i>
+                                    <div>
+                                        <span class="archivo-estado"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Excel listo para buscar</span>
+                                        <strong>{{ seleccionado.name }}</strong>
+                                        <small>{{ seleccionado.size / 1024 | number:'1.0-1' }} KB</small>
+                                    </div>
+                                    <button class="quitar-archivo" type="button" aria-label="Quitar archivo seleccionado"
+                                        (click)="quitarArchivo()" [disabled]="ocupado()">
+                                        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                                    </button>
+                                </div>
+                            } @else {
+                                <i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i>
+                                <strong>Arrastra aquí el Excel de pendientes</strong>
+                                <span>Formato .xlsx</span>
+                            }
                             <input #archivo hidden type="file" accept=".xlsx" aria-label="Excel de pendientes"
                                 (change)="seleccionar(archivo.files?.[0]); archivo.value=''" [disabled]="ocupado()">
                             <button class="secundario" type="button" (click)="archivo.click()" [disabled]="ocupado()">
@@ -66,7 +83,7 @@ interface EntregaPendiente {
                             </button>
                         </div>
                         <div class="accion-cruce">
-                            <button class="primario" type="button" [disabled]="!guardado || ocupado()" (click)="cruzar()">
+                            <button class="primario" type="button" [disabled]="!guardado || ocupado()" (click)="cruzar(modalCruce)">
                                 <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Volver a buscar en RND
                             </button>
                         </div>
@@ -76,6 +93,14 @@ interface EntregaPendiente {
         } @else if(ocupado()) {
             <p role="status">Consultando entregas…</p>
         }
+        <dialog #modalCruce class="loading-carga" aria-labelledby="titulo-cruce-rnd"
+            aria-describedby="detalle-cruce-rnd" (cancel)="$event.preventDefault()">
+            <div class="loading-carga-contenido" tabindex="-1" autofocus>
+                <span class="loading-carga-spinner" aria-hidden="true"></span>
+                <h2 id="titulo-cruce-rnd">Buscando pendientes en RND</h2>
+                <p id="detalle-cruce-rnd">Estamos consultando los registros de tu Excel. Espera a que aparezca el resultado.</p>
+            </div>
+        </dialog>
     `
 })
 export class PendientesRndPage {
@@ -109,6 +134,12 @@ export class PendientesRndPage {
             return;
         }
         this.guardado = archivo;
+        this.mensaje.set('');
+    }
+
+    quitarArchivo() {
+        if(this.ocupado()) return;
+        this.guardado = undefined;
         this.mensaje.set('');
     }
 
@@ -159,23 +190,25 @@ export class PendientesRndPage {
         });
     }
 
-    cruzar() {
+    cruzar(modal: HTMLDialogElement) {
         const archivo = this.guardado;
         if(!archivo || !this.seleccion || !this.descargaDisponible || this.ocupado()) return;
         const datos = new FormData();
         datos.append('archivo', archivo);
+        this.mensaje.set('');
+        modal.showModal();
         this.ocupado.set(true);
-        this.mensaje.set('Buscando pendientes en RND…');
-        this.http.post<{ localizados: number; pendientes: number }>(this.ruta + '/' + this.seleccion.id + '/cruzar', datos).subscribe({
-            next: resultado => {
-                this.guardado = undefined;
-                this.entregaDescargada = undefined;
-                this.cargar('Localizados: ' + resultado.localizados + ' · Aún pendientes: ' + resultado.pendientes);
-            },
-            error: error => {
-                this.mensaje.set(error.error?.mensaje || 'No fue posible completar el cruce.');
-                this.ocupado.set(false);
-            }
-        });
+        this.http.post<{ localizados: number; pendientes: number }>(this.ruta + '/' + this.seleccion.id + '/cruzar', datos)
+            .pipe(finalize(() => modal.close())).subscribe({
+                next: resultado => {
+                    this.guardado = undefined;
+                    this.entregaDescargada = undefined;
+                    this.cargar('Localizados: ' + resultado.localizados + ' · Aún pendientes: ' + resultado.pendientes);
+                },
+                error: error => {
+                    this.mensaje.set(error.error?.mensaje || 'No fue posible completar el cruce.');
+                    this.ocupado.set(false);
+                }
+            });
     }
 }
