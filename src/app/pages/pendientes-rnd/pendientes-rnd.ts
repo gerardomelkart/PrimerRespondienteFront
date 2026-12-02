@@ -22,12 +22,23 @@ interface EntregaPendiente {
         .paso-archivo { margin-top:24px; }
         .arrastre { margin:16px 0; }
         .arrastre input[hidden] { display:none; }
+        .referencias { overflow-wrap:anywhere; }
         .accion-cruce { display:flex; justify-content:flex-end; }
     `],
     template: `
         <h1>Pendientes RND</h1>
         <p class="muted">Corrige los registros no localizados o vuelve a intentar el cruce con los mismos datos.</p>
         @if(mensaje()) { <p class="aviso" role="status">{{ mensaje() }}</p> }
+        @if(referenciasConOtraFecha().length) {
+            <div class="aviso" role="status">
+                <strong>Advertencia: {{ referenciasConOtraFecha().length }} coincidencias de nombre con otra fecha</strong>
+                <div>Estas filas siguen pendientes. Revisa la fecha de detención en el Excel.</div>
+                <details>
+                    <summary>Ver referencias del Excel</summary>
+                    <p class="referencias">{{ referenciasConOtraFecha().join(', ') }}</p>
+                </details>
+            </div>
+        }
         @if(entregas().length) {
             <section class="tarjeta">
                 <h2>1. Selecciona una entrega</h2>
@@ -109,6 +120,7 @@ export class PendientesRndPage {
     readonly entregas = signal<EntregaPendiente[]>([]);
     readonly ocupado = signal(false);
     readonly mensaje = signal('');
+    readonly referenciasConOtraFecha = signal<number[]>([]);
     seleccion?: EntregaPendiente;
     guardado?: File;
     private entregaDescargada?: string;
@@ -123,6 +135,7 @@ export class PendientesRndPage {
         this.guardado = undefined;
         this.arrastrando = false;
         this.mensaje.set('');
+        this.referenciasConOtraFecha.set([]);
     }
 
     arrastrando = false;
@@ -196,11 +209,13 @@ export class PendientesRndPage {
         const datos = new FormData();
         datos.append('archivo', archivo);
         this.mensaje.set('');
+        this.referenciasConOtraFecha.set([]);
         modal.showModal();
         this.ocupado.set(true);
-        this.http.post<{ localizados: number; pendientes: number }>(this.ruta + '/' + this.seleccion.id + '/cruzar', datos)
+        this.http.post<{ localizados: number; pendientes: number; referenciasConOtraFecha?: number[] }>(this.ruta + '/' + this.seleccion.id + '/cruzar', datos)
             .pipe(finalize(() => modal.close())).subscribe({
                 next: resultado => {
+                    this.referenciasConOtraFecha.set(resultado.referenciasConOtraFecha ?? []);
                     this.guardado = undefined;
                     this.entregaDescargada = undefined;
                     this.cargar('Localizados: ' + resultado.localizados + ' · Aún pendientes: ' + resultado.pendientes);
