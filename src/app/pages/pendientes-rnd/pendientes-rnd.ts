@@ -1,4 +1,4 @@
-import { Component, DestroyRef, inject, signal, viewChild, ElementRef } from '@angular/core';
+import { Component, computed, DestroyRef, inject, signal, viewChild, ElementRef } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { finalize } from 'rxjs';
 import { HttpClient } from '@angular/common/http';
@@ -19,6 +19,7 @@ interface ResultadoPendientes {
     localizados: number;
     pendientes: number;
     referenciasConOtraFecha?: number[];
+    referenciasLocalizadasConOtraFecha?: number[];
 }
 
 @Component({
@@ -70,7 +71,7 @@ interface ResultadoPendientes {
                                 <thead><tr><th scope="col">Tipo</th><th scope="col">Referencia del Excel</th><th scope="col">Mensaje</th></tr></thead>
                                 <tbody>
                                     @for(referencia of referenciasConOtraFecha(); track referencia) {
-                                        <tr><td><span class="tipo-incidencia">Advertencia</span></td><td>{{ referencia }}</td><td>El nombre coincide con otra fecha de detención. Revisa la fecha y el folio RND de esta fila.</td></tr>
+                                        <tr><td><span class="tipo-incidencia">Advertencia</span></td><td>{{ referencia }}</td><td>{{ localizadasConAdvertencia().has(referencia) ? 'Localizado por nombre. La fecha de RND difiere de la informada o no está disponible.' : 'Coincidencia en RND_FA con otra fecha. El registro sigue pendiente.' }}</td></tr>
                                     }
                                 </tbody>
                             </table>
@@ -148,7 +149,7 @@ interface ResultadoPendientes {
                 <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
                 <div>
                     <h2 id="titulo-advertencias-pendientes">{{ referenciasConOtraFecha().length | number }} {{ referenciasConOtraFecha().length === 1 ? 'advertencia' : 'advertencias' }} en la búsqueda</h2>
-                    <p id="detalle-advertencias-pendientes">Hay nombres que coinciden con otra fecha de detención. Esos registros siguen pendientes. Puedes revisar las referencias o abrir el acuse actualizado del periodo.</p>
+                    <p id="detalle-advertencias-pendientes">Hay coincidencias de nombre con diferencias en la fecha de detención. Puedes revisar las referencias o abrir el acuse actualizado del periodo.</p>
                     <div class="acciones-advertencias">
                         <button type="button" class="primario" (click)="revisarAdvertencias()" autofocus>Revisar advertencias</button>
                         <button type="button" class="secundario" (click)="abrirAcuse()">Continuar al acuse</button>
@@ -195,6 +196,7 @@ export class PendientesRndPage {
     private readonly detalleAdvertencias = viewChild<ElementRef<HTMLDivElement>>('detalleAdvertencias');
     readonly resultado = signal<ResultadoPendientes | null>(null);
     readonly referenciasConOtraFecha = () => this.resultado()?.referenciasConOtraFecha ?? [];
+    readonly localizadasConAdvertencia = computed(() => new Set(this.resultado()?.referenciasLocalizadasConOtraFecha ?? []));
     readonly acuse = signal<SafeResourceUrl | null>(null);
     readonly acuseGenerado = signal(false);
     readonly cargandoAcuse = signal(false);
