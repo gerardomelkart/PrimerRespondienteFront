@@ -30,17 +30,31 @@ interface ResultadoPendientes {
         .paso-archivo { margin-top:24px; }
         .arrastre { margin:16px 0; }
         .arrastre input[hidden] { display:none; }
-        .resultado-cruce { margin-bottom:24px; }
         .detalle-cruce { max-height:350px; overflow:auto; margin-top:16px; }
         .resultado-cabecera { flex-wrap:wrap; }
         .accion-cruce { display:flex; justify-content:flex-end; }
     `],
     template: `
-        <h1>Pendientes RND</h1>
-        <p class="muted">Corrige los registros no localizados o vuelve a intentar el cruce con los mismos datos.</p>
         @if(mensaje()) { <p class="aviso" role="status">{{ mensaje() }}</p> }
+        <div class="titulo">
+            <div>
+                <span class="etiqueta">RECEPCIÓN DE INFORMACIÓN</span>
+                <h1>Pendientes RND</h1>
+                <p class="muted">Selecciona la entrega y carga el Excel de pendientes para volver a buscar los registros.</p>
+            </div>
+        </div>
+        <div class="progreso" aria-label="Pasos de actualización">
+            <span [class.actual]="!resultado()" [attr.aria-current]="!resultado() ? 'step' : null">1. Seleccionar archivo</span>
+            <span [class.actual]="resultado() && !acuseGenerado()" [attr.aria-current]="resultado() && !acuseGenerado() ? 'step' : null">2. Revisar resultados</span>
+            <span [class.actual]="acuseGenerado()" [attr.aria-current]="acuseGenerado() ? 'step' : null">3. Folio y acuse</span>
+        </div>
         @if(resultado(); as cruce) {
-            <section class="tarjeta resultado-cruce" aria-labelledby="titulo-resultado">
+            <section class="tarjeta resultado" aria-labelledby="titulo-resultado">
+                <div class="acciones">
+                    <button type="button" class="secundario" [disabled]="ocupado()" (click)="volverAlArchivo()">
+                        <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Regresar y corregir
+                    </button>
+                </div>
                 <div class="resultado-cabecera">
                     <div>
                         <h2 id="titulo-resultado">Resultado de la búsqueda</h2>
@@ -51,23 +65,19 @@ interface ResultadoPendientes {
                     </button>
                 </div>
                 @if(referenciasConOtraFecha().length) {
-                    <details #detalleAdvertencias>
-                        <summary>Revisar advertencias</summary>
-                        <div class="detalle-cruce" tabindex="0" aria-label="Tabla de advertencias del cruce">
+                    <div class="tabla-scroll detalle-cruce" #detalleAdvertencias tabindex="-1" aria-label="Advertencias del cruce">
                             <table class="tabla-validacion">
-                                <thead><tr><th scope="col">Referencia del Excel</th><th scope="col">Advertencia</th></tr></thead>
+                                <thead><tr><th scope="col">Tipo</th><th scope="col">Referencia del Excel</th><th scope="col">Mensaje</th></tr></thead>
                                 <tbody>
                                     @for(referencia of referenciasConOtraFecha(); track referencia) {
-                                        <tr><td>{{ referencia }}</td><td>El nombre coincide con otra fecha de detención. Revisa la fecha y el folio RND de esta fila.</td></tr>
+                                        <tr><td><span class="tipo-incidencia">Advertencia</span></td><td>{{ referencia }}</td><td>El nombre coincide con otra fecha de detención. Revisa la fecha y el folio RND de esta fila.</td></tr>
                                     }
                                 </tbody>
                             </table>
-                        </div>
-                    </details>
+                    </div>
                 }
             </section>
-        }
-        @if(entregas().length) {
+        } @else if(entregas().length) {
             <section class="tarjeta">
                 <h2>1. Selecciona una entrega</h2>
                 <div class="entrega">
@@ -182,10 +192,11 @@ export class PendientesRndPage {
     private readonly destruccion = inject(DestroyRef);
     private readonly modalAdvertencias = viewChild.required<ElementRef<HTMLDialogElement>>('modalAdvertencias');
     private readonly modalAcuse = viewChild.required<ElementRef<HTMLDialogElement>>('modalAcuse');
-    private readonly detalleAdvertencias = viewChild<ElementRef<HTMLDetailsElement>>('detalleAdvertencias');
+    private readonly detalleAdvertencias = viewChild<ElementRef<HTMLDivElement>>('detalleAdvertencias');
     readonly resultado = signal<ResultadoPendientes | null>(null);
     readonly referenciasConOtraFecha = () => this.resultado()?.referenciasConOtraFecha ?? [];
     readonly acuse = signal<SafeResourceUrl | null>(null);
+    readonly acuseGenerado = signal(false);
     readonly cargandoAcuse = signal(false);
     readonly errorAcuse = signal(false);
     private urlAcuse?: string;
@@ -236,13 +247,16 @@ export class PendientesRndPage {
         this.cargar();
     }
 
+    volverAlArchivo() {
+        this.resultado.set(null);
+        this.acuseGenerado.set(false);
+        this.mensaje.set(this.entregas().length ? '' : 'No hay registros pendientes para tu acceso.');
+    }
+
     revisarAdvertencias() {
         this.modalAdvertencias().nativeElement.close();
         const detalle = this.detalleAdvertencias()?.nativeElement;
-        if(detalle) {
-            detalle.open = true;
-            detalle.querySelector('summary')?.focus();
-        }
+        detalle?.focus();
     }
 
     abrirAcuse() {
@@ -260,6 +274,7 @@ export class PendientesRndPage {
                 next: pdf => {
                     if(!dialogo.open) return;
                     this.urlAcuse = URL.createObjectURL(pdf);
+                    this.acuseGenerado.set(true);
                     this.acuse.set(this.sanitizer.bypassSecurityTrustResourceUrl(this.urlAcuse));
                 },
                 error: () => this.errorAcuse.set(true)
