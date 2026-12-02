@@ -30,6 +30,7 @@ interface ResultadoPendientes {
     imports: [FormsModule, DecimalPipe],
     styleUrl: '../carga/carga.css',
     styles: [`
+        .acuse-contenido .loading-carga-contenido { background: #fff; border-radius: 12px; margin: auto; }
         .entrega select { width:100%; }
         .paso-archivo { margin-top:24px; }
         .arrastre { margin:16px 0; }
@@ -168,9 +169,17 @@ interface ResultadoPendientes {
             </div>
             <div class="acuse-resumen"><strong>{{ resultado()?.token ? 'Actualización pendiente de confirmar' : entregaProcesada?.folio }}</strong><span>{{ entregaProcesada?.inicio?.slice(0,10) }} al {{ entregaProcesada?.fin?.slice(0,10) }}</span></div>
             <div class="acuse-contenido">
-                @if(cargandoAcuse()) { <p role="status"><i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Generando acuse…</p> }
-                @if(errorAcuse()) { <div class="aviso" role="alert">No fue posible abrir el acuse. <button type="button" class="secundario" (click)="abrirAcuse()">Reintentar</button></div> }
-                @if(acuse(); as pdf) { <iframe [src]="pdf" title="Acuse del periodo"></iframe> }
+                @if(resultado()?.token && ocupado()) {
+                    <div class="loading-carga-contenido" role="status">
+                        <span class="loading-carga-spinner" aria-hidden="true"></span>
+                        <h3>Guardando actualización</h3>
+                        <p>Espera a que se genere el acuse definitivo.</p>
+                    </div>
+                } @else {
+                    @if(cargandoAcuse()) { <p role="status"><i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Generando acuse…</p> }
+                    @if(errorAcuse()) { <div class="aviso" role="alert">No fue posible abrir el acuse. <button type="button" class="secundario" (click)="abrirAcuse()">Reintentar</button></div> }
+                    @if(acuse(); as pdf) { <iframe [src]="pdf" title="Acuse del periodo"></iframe> }
+                }
             </div>
             <div class="acuse-acciones">
                 <button type="button" class="secundario" [disabled]="ocupado()" (click)="modalAcuse.close()">{{ resultado()?.token ? 'Volver a los resultados' : 'Cerrar' }}</button>
