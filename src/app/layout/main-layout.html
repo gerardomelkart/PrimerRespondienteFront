@@ -1,3 +1,6 @@
+@if(usuario.rol === 'FISCALIA' && puedeFiscalias) {
+    <app-aviso-recarga [acceso]="usuario.idAcceso" />
+}
 <div class="workspace">
     <div class="navbar-band">
         <div class="navbar-inner">

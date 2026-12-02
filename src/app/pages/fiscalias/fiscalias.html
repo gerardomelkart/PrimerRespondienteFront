@@ -1,22 +1,10 @@
-@if(opciones()?.avisos?.length) {
+@for(p of opciones()?.avisos ?? []; track p.inicio) {
     <div class="aviso">
-        <button type="button" class="secundario" (click)="mostrarAvisoRnd.set(true)">
-            <i class="fa-solid fa-bell" aria-hidden="true"></i> Ver avisos de recarga
+        <p>Recarga pendiente del {{ p.inicio | date:'dd/MM/yyyy' }} al {{ p.fin | date:'dd/MM/yyyy' }}.</p>
+        <button type="button" class="secundario" [disabled]="ocupado()" (click)="descargarDesdeAviso(p)">
+            <i class="fa-solid fa-file-excel" aria-hidden="true"></i> Descargar plantilla actualizada
         </button>
     </div>
-    <dialog #avisoRnd class="modal-acuse" aria-labelledby="titulo-aviso-rnd" (close)="mostrarAvisoRnd.set(false)">
-        <div class="tarjeta">
-            <h2 id="titulo-aviso-rnd">Actualización de Primer Respondiente</h2>
-            <p>Primer Respondiente actualizó registros de los periodos indicados. Descarga la plantilla actualizada y vuelve a cargar la información completa del periodo.</p>
-            @for(p of opciones()?.avisos; track p.inicio) {
-                <p>{{ p.inicio | date:'dd/MM/yyyy' }} al {{ p.fin | date:'dd/MM/yyyy' }}</p>
-                <button type="button" class="primario" (click)="descargarDesdeAviso(p)">
-                    <i class="fa-solid fa-file-excel" aria-hidden="true"></i> Descargar plantilla actualizada
-                </button>
-            }
-            <div class="acciones"><button type="button" class="secundario" (click)="avisoRnd.close()">Cerrar</button></div>
-        </div>
-    </dialog>
 }
 @if(mensaje()) { <p class="aviso" role="alert">{{ mensaje() }}</p> }
 <div class="titulo"><div><span class="etiqueta">FISCALÍAS</span><h1>Seguimiento ministerial</h1>

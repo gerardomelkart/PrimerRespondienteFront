@@ -17,12 +17,9 @@ export class FiscaliasPage
     private readonly espera = viewChild<ElementRef<HTMLDialogElement>>('espera');
     private readonly http = inject(HttpClient);
     readonly esSuper = inject(SessionService).sesion()?.usuario.rol === 'SUPER_USUARIO';
-    readonly avisoRnd = viewChild<ElementRef<HTMLDialogElement>>('avisoRnd');
-    readonly mostrarAvisoRnd = signal(false);
 
     descargarDesdeAviso(periodo: { inicio: string; fin: string }) {
         if(this.ocupado()) return;
-        this.avisoRnd()?.nativeElement.close();
         this.cambiarQuincena();
         this.anio = periodo.inicio.slice(0, 4);
         this.mes = periodo.inicio.slice(5, 7);
@@ -242,10 +239,6 @@ export class FiscaliasPage
         }
         this.cargar();
         afterRenderEffect(() => {
-            const aviso = this.avisoRnd()?.nativeElement;
-            if(aviso && this.mostrarAvisoRnd() && !aviso.open) aviso.showModal();
-        });
-        afterRenderEffect(() => {
             const dialogo = this.espera()?.nativeElement;
             if(!dialogo) return;
             if(this.ocupado()) { if(!dialogo.open) dialogo.showModal(); }
@@ -263,7 +256,7 @@ export class FiscaliasPage
     {
         this.ocupado.set(true); this.mensaje.set('');
         this.peticion = this.http.get<Opciones>('api/fiscalias/catalogos', { params: this.parametros() }).subscribe({
-            next: opciones => { this.opciones.set(opciones); this.mostrarAvisoRnd.set(!!opciones.avisos?.length); this.anio = ''; this.cambiarAnio(); this.ocupado.set(false); },
+            next: opciones => { this.opciones.set(opciones); this.anio = ''; this.cambiarAnio(); this.ocupado.set(false); },
             error: e => { this.ocupado.set(false); this.mensaje.set(e.status === 403 ? 'Este acceso no tiene permiso para la plantilla.' : 'No fue posible obtener los periodos. Intente nuevamente.'); }
         });
     }
