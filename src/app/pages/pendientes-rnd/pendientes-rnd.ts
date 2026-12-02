@@ -16,6 +16,9 @@ interface EntregaPendiente {
 }
 
 interface ResultadoPendientes {
+    token?: string;
+    pdf?: string;
+    tabla?: string;
     localizados: number;
     pendientes: number;
     referenciasConOtraFecha?: number[];
@@ -60,9 +63,10 @@ interface ResultadoPendientes {
                     <div>
                         <h2 id="titulo-resultado">Resultado de la búsqueda</h2>
                         <p>{{ cruce.localizados | number }} localizados · {{ cruce.pendientes | number }} pendientes · {{ referenciasConOtraFecha().length | number }} advertencias</p>
+                        @if(cruce.tabla) { <p class="muted">Fuente consultada: {{ cruce.tabla }}</p> }
                     </div>
                     <button type="button" class="secundario" (click)="abrirAcuse()">
-                        <i class="fa-solid fa-file-pdf" aria-hidden="true"></i> Ver acuse del periodo
+                        <i class="fa-solid fa-file-pdf" aria-hidden="true"></i> {{ resultado()?.token ? 'Ver acuse previo' : 'Ver acuse del periodo' }}
                     </button>
                 </div>
                 @if(referenciasConOtraFecha().length) {
@@ -149,28 +153,34 @@ interface ResultadoPendientes {
                 <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
                 <div>
                     <h2 id="titulo-advertencias-pendientes">{{ referenciasConOtraFecha().length | number }} {{ referenciasConOtraFecha().length === 1 ? 'advertencia' : 'advertencias' }} en la búsqueda</h2>
-                    <p id="detalle-advertencias-pendientes">Hay coincidencias de nombre con diferencias en la fecha de detención. Puedes revisar las referencias o abrir el acuse actualizado del periodo.</p>
+                    <p id="detalle-advertencias-pendientes">Hay coincidencias de nombre con diferencias en la fecha de detención. Puedes revisar las referencias o abrir el acuse previo. La actualización se guarda al confirmar.</p>
                     <div class="acciones-advertencias">
                         <button type="button" class="primario" (click)="revisarAdvertencias()" autofocus>Revisar advertencias</button>
-                        <button type="button" class="secundario" (click)="abrirAcuse()">Continuar al acuse</button>
+                        <button type="button" class="secundario" (click)="abrirAcuse()">Continuar al acuse previo</button>
                     </div>
                 </div>
             </div>
         </dialog>
-        <dialog #modalAcuse class="modal-acuse" aria-labelledby="titulo-acuse-pendientes" (close)="liberarAcuse()">
+        <dialog #modalAcuse class="modal-acuse" aria-labelledby="titulo-acuse-pendientes" (close)="liberarAcuse()" (cancel)="ocupado() && $event.preventDefault()">
             <div class="acuse-cabecera">
-                <div><span>PRIMER RESPONDIENTE</span><h2 id="titulo-acuse-pendientes">Acuse actualizado del periodo</h2></div>
-                <button type="button" class="cerrar-acuse" aria-label="Cerrar acuse" (click)="modalAcuse.close()">×</button>
+                <div><span>PRIMER RESPONDIENTE</span><h2 id="titulo-acuse-pendientes">{{ resultado()?.token ? 'Vista previa del acuse' : 'Acuse actualizado del periodo' }}</h2></div>
+                <button type="button" class="cerrar-acuse" aria-label="Cerrar acuse" [disabled]="ocupado()" (click)="modalAcuse.close()">×</button>
             </div>
-            <div class="acuse-resumen"><strong>{{ entregaProcesada?.folio }}</strong><span>{{ entregaProcesada?.inicio?.slice(0,10) }} al {{ entregaProcesada?.fin?.slice(0,10) }}</span></div>
+            <div class="acuse-resumen"><strong>{{ resultado()?.token ? 'Actualización pendiente de confirmar' : entregaProcesada?.folio }}</strong><span>{{ entregaProcesada?.inicio?.slice(0,10) }} al {{ entregaProcesada?.fin?.slice(0,10) }}</span></div>
             <div class="acuse-contenido">
                 @if(cargandoAcuse()) { <p role="status"><i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Generando acuse…</p> }
                 @if(errorAcuse()) { <div class="aviso" role="alert">No fue posible abrir el acuse. <button type="button" class="secundario" (click)="abrirAcuse()">Reintentar</button></div> }
-                @if(acuse(); as pdf) { <iframe [src]="pdf" title="Acuse actualizado del periodo"></iframe> }
+                @if(acuse(); as pdf) { <iframe [src]="pdf" title="Acuse del periodo"></iframe> }
             </div>
             <div class="acuse-acciones">
-                <button type="button" class="secundario" (click)="modalAcuse.close()">Cerrar</button>
-                <button type="button" class="primario" [disabled]="!acuse()" (click)="descargarAcuse()"><i class="fa-solid fa-download" aria-hidden="true"></i> Descargar acuse PDF</button>
+                <button type="button" class="secundario" [disabled]="ocupado()" (click)="modalAcuse.close()">{{ resultado()?.token ? 'Volver a los resultados' : 'Cerrar' }}</button>
+                <button type="button" class="primario" [disabled]="!acuse() || ocupado()" (click)="descargarAcuse()"><i class="fa-solid fa-download" aria-hidden="true"></i> {{ resultado()?.token ? 'Descargar vista previa' : 'Descargar acuse PDF' }}</button>
+                @if(resultado()?.token) {
+                    @if(errorConfirmacion()) { <p class="aviso" role="alert">{{ errorConfirmacion() }}</p> }
+                    <button type="button" class="primario" [disabled]="!acuse() || ocupado()" (click)="confirmar()">
+                        {{ ocupado() ? 'Confirmando…' : 'Confirmar actualización' }}
+                    </button>
+                }
             </div>
         </dialog>
         <dialog #modalCruce class="loading-carga" aria-labelledby="titulo-cruce-rnd"
@@ -201,6 +211,7 @@ export class PendientesRndPage {
     readonly acuseGenerado = signal(false);
     readonly cargandoAcuse = signal(false);
     readonly errorAcuse = signal(false);
+    readonly errorConfirmacion = signal('');
     private urlAcuse?: string;
     entregaProcesada?: EntregaPendiente;
     seleccion?: EntregaPendiente;
@@ -269,6 +280,13 @@ export class PendientesRndPage {
         if(!dialogo.open) dialogo.showModal();
         this.liberarAcuse();
         this.errorAcuse.set(false);
+        const pdfPrevio = this.resultado()?.pdf;
+        if(pdfPrevio) {
+            const bytes = Uint8Array.from(atob(pdfPrevio), caracter => caracter.charCodeAt(0));
+            this.urlAcuse = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+            this.acuse.set(this.sanitizer.bypassSecurityTrustResourceUrl(this.urlAcuse));
+            return;
+        }
         this.cargandoAcuse.set(true);
         this.http.get('api/historial/cargas/' + entrega.id + '/acuse', { responseType: 'blob' })
             .pipe(takeUntilDestroyed(this.destruccion), finalize(() => this.cargandoAcuse.set(false)))
@@ -293,7 +311,7 @@ export class PendientesRndPage {
         if(!this.urlAcuse || !this.entregaProcesada) return;
         const enlace = document.createElement('a');
         enlace.href = this.urlAcuse;
-        enlace.download = 'Acuse_' + this.entregaProcesada.folio + '.pdf';
+        enlace.download = (this.resultado()?.token ? 'Acuse_previo_' : 'Acuse_') + this.entregaProcesada.folio + '.pdf';
         enlace.click();
     }
 
@@ -336,30 +354,55 @@ export class PendientesRndPage {
         });
     }
 
+    confirmar() {
+        const entrega = this.entregaProcesada;
+        const token = this.resultado()?.token;
+        if(!entrega || !token || !this.guardado || this.ocupado()) return;
+        const datos = new FormData();
+        datos.append('archivo', this.guardado);
+        datos.append('token', token);
+        this.errorConfirmacion.set('');
+        this.ocupado.set(true);
+        this.http.post<ResultadoPendientes>(this.ruta + '/' + entrega.id + '/cruzar', datos)
+            .pipe(takeUntilDestroyed(this.destruccion))
+            .subscribe({
+                next: resultado => {
+                    this.resultado.update(previo => ({ ...resultado, tabla: previo?.tabla }));
+                    this.guardado = undefined;
+                    this.entregaDescargada = undefined;
+                    this.cargar();
+                    this.abrirAcuse();
+                },
+                error: error => {
+                    this.errorConfirmacion.set(error.error?.mensaje || 'No fue posible confirmar la actualización.');
+                    this.ocupado.set(false);
+                }
+            });
+    }
+
     cruzar(modal: HTMLDialogElement) {
         const archivo = this.guardado;
         const entrega = this.seleccion;
         if(!archivo || !entrega || !this.descargaDisponible || this.ocupado()) return;
         const datos = new FormData();
         datos.append('archivo', archivo);
+        this.errorConfirmacion.set('');
         this.mensaje.set('');
         this.resultado.set(null);
         modal.showModal();
         this.ocupado.set(true);
-        this.http.post<ResultadoPendientes>(this.ruta + '/' + entrega.id + '/cruzar', datos)
+        this.http.post<ResultadoPendientes>(this.ruta + '/' + entrega.id + '/vista-previa', datos)
             .pipe(takeUntilDestroyed(this.destruccion), finalize(() => modal.close())).subscribe({
                 next: resultado => {
                     this.resultado.set(resultado);
                     this.entregaProcesada = entrega;
-                    this.guardado = undefined;
-                    this.entregaDescargada = undefined;
-                    this.cargar();
+                    this.ocupado.set(false);
                     modal.close();
                     if(this.referenciasConOtraFecha().length) this.modalAdvertencias().nativeElement.showModal();
                     else this.abrirAcuse();
                 },
                 error: error => {
-                    this.mensaje.set(error.error?.mensaje || 'No fue posible completar el cruce.');
+                    this.mensaje.set(error.error?.mensaje || 'No fue posible obtener la vista previa.');
                     this.ocupado.set(false);
                 }
             });
