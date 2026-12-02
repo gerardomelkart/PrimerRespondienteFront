@@ -50,10 +50,23 @@ interface ResultadoPendientes {
         </div>
         <div class="progreso" aria-label="Pasos de actualización">
             <span [class.actual]="!resultado()" [attr.aria-current]="!resultado() ? 'step' : null">1. Seleccionar archivo</span>
-            <span [class.actual]="resultado() && !acuseGenerado()" [attr.aria-current]="resultado() && !acuseGenerado() ? 'step' : null">2. Revisar resultados</span>
-            <span [class.actual]="acuseGenerado()" [attr.aria-current]="acuseGenerado() ? 'step' : null">3. Folio y acuse</span>
+            <span [class.actual]="resultado() && !confirmada()" [attr.aria-current]="resultado() && !confirmada() ? 'step' : null">2. Revisar resultados</span>
+            <span [class.actual]="confirmada()" [attr.aria-current]="confirmada() ? 'step' : null">3. Folio y acuse</span>
         </div>
-        @if(resultado(); as cruce) {
+        @if(confirmada() && resultado(); as cruce) {
+            <section class="tarjeta entrega-finalizada" aria-label="Actualización confirmada">
+                <div role="status">
+                    <strong><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Actualización confirmada · {{ entregaProcesada?.folio }}</strong>
+                    <p>{{ cruce.localizados | number }} registros localizados en esta actualización · {{ cruce.pendientes | number }} pendientes.</p>
+                </div>
+                <button type="button" class="secundario" (click)="abrirAcuse()">Ver acuse</button>
+            </section>
+            @if(entregas().length) {
+                <div class="acciones">
+                    <button type="button" class="secundario" [disabled]="ocupado()" (click)="volverAlArchivo()">Nueva actualización</button>
+                </div>
+            }
+        } @else if(resultado(); as cruce) {
             <section class="tarjeta resultado" aria-labelledby="titulo-resultado">
                 <div class="acciones">
                     <button type="button" class="secundario" [disabled]="ocupado()" (click)="volverAlArchivo()">
@@ -67,7 +80,7 @@ interface ResultadoPendientes {
                         @if(cruce.tabla) { <p class="muted">Fuente consultada: {{ cruce.tabla }}</p> }
                     </div>
                     <button type="button" class="secundario" (click)="abrirAcuse()">
-                        <i class="fa-solid fa-file-pdf" aria-hidden="true"></i> {{ resultado()?.token ? 'Ver acuse previo' : 'Ver acuse del periodo' }}
+                        <i class="fa-solid fa-file-pdf" aria-hidden="true"></i> Ver acuse previo
                     </button>
                 </div>
                 @if(referenciasConOtraFecha().length) {
@@ -217,7 +230,7 @@ export class PendientesRndPage {
     readonly referenciasConOtraFecha = () => this.resultado()?.referenciasConOtraFecha ?? [];
     readonly localizadasConAdvertencia = computed(() => new Set(this.resultado()?.referenciasLocalizadasConOtraFecha ?? []));
     readonly acuse = signal<SafeResourceUrl | null>(null);
-    readonly acuseGenerado = signal(false);
+    readonly confirmada = signal(false);
     readonly cargandoAcuse = signal(false);
     readonly errorAcuse = signal(false);
     readonly errorConfirmacion = signal('');
@@ -271,7 +284,7 @@ export class PendientesRndPage {
 
     volverAlArchivo() {
         this.resultado.set(null);
-        this.acuseGenerado.set(false);
+        this.confirmada.set(false);
         this.mensaje.set(this.entregas().length ? '' : 'No hay registros pendientes para tu acceso.');
     }
 
@@ -303,7 +316,6 @@ export class PendientesRndPage {
                 next: pdf => {
                     if(!dialogo.open) return;
                     this.urlAcuse = URL.createObjectURL(pdf);
-                    this.acuseGenerado.set(true);
                     this.acuse.set(this.sanitizer.bypassSecurityTrustResourceUrl(this.urlAcuse));
                 },
                 error: () => this.errorAcuse.set(true)
@@ -377,6 +389,7 @@ export class PendientesRndPage {
             .subscribe({
                 next: resultado => {
                     this.resultado.update(previo => ({ ...resultado, tabla: previo?.tabla }));
+                    this.confirmada.set(true);
                     this.guardado = undefined;
                     this.entregaDescargada = undefined;
                     this.cargar();
