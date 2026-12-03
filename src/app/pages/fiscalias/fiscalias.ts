@@ -48,10 +48,9 @@ export class FiscaliasPage
     }
 
     private seleccionarPeriodo(periodo: { inicio: string; fin: string }) {
-        this.cambiarQuincena();
         this.anio = periodo.inicio.slice(0, 4);
         this.mes = periodo.inicio.slice(5, 7);
-        this.periodo = this.valor(periodo);
+        this.cambiarQuincena(this.valor(periodo));
     }
 
     descargarDesdeAviso(periodo: { inicio: string; fin: string }) {
@@ -64,8 +63,10 @@ export class FiscaliasPage
     entidad = '';
     plantillaDescargada = signal(false);
 
-    cambiarQuincena() {
-        this.plantillaDescargada.set(false);
+    cambiarQuincena(periodo: string) {
+        this.periodo = periodo;
+        const aviso = this.opciones()?.avisos?.find(p => this.valor(p) === periodo);
+        this.plantillaDescargada.set(!!aviso && this.avisosFiscalia.oculto(aviso, this.entidad));
         this.limpiar();
     }
     private catalogoEntidades?: Subscription;
@@ -284,7 +285,7 @@ export class FiscaliasPage
     get meses() { return [...new Set(this.periodos.map(p => p.inicio.slice(5,7)))].sort(); }
     get quincenas() { return this.periodos.filter(p => p.inicio.slice(5,7) === this.mes).sort((a,b) => a.inicio.localeCompare(b.inicio)); }
     cambiarAnio() { this.mes = ''; this.cambiarMes(); }
-    cambiarMes() { this.periodo = ''; this.cambiarQuincena(); }
+    cambiarMes() { this.cambiarQuincena(''); }
     valor(p: { inicio: string; fin: string }) { return p.inicio.slice(0, 10) + '|' + p.fin.slice(0, 10); }
     cargar()
     {
