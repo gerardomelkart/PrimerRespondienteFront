@@ -1,0 +1,93 @@
+<h1>Reaperturas</h1>
+
+<section class="tarjeta fiscalia" aria-labelledby="titulo-fiscalia">
+    <span class="icono-fiscalia" aria-hidden="true"><i class="fa-solid fa-sliders"></i></span>
+    <div class="fiscalia-texto">
+        <h2 id="titulo-fiscalia">Actualizaciones de Fiscalía</h2>
+        <p>Permite que las fiscalías modifiquen las respuestas precargadas del año en curso.</p>
+    </div>
+    <div class="control-fiscalia">
+        <span class="estado-switch" role="status">{{ guardandoBandera() ? 'Guardando…' : actualizaciones() === null ? errorBandera() || 'Consultando…' : actualizaciones() ? 'Permitidas' : 'Desactivadas' }}</span>
+        @if(actualizaciones() !== null) {
+            <button type="button" class="interruptor" role="switch" aria-labelledby="titulo-fiscalia"
+                [attr.aria-checked]="actualizaciones()" [disabled]="guardandoBandera()" (click)="cambiarBandera()">
+                <span aria-hidden="true"><i class="fa-solid" [class.fa-check]="actualizaciones()" [class.fa-minus]="!actualizaciones()"></i></span>
+            </button>
+        }
+    </div>
+    @if(errorBandera() && actualizaciones() !== null) { <p class="error-bandera" role="alert">{{ errorBandera() }}</p> }
+</section>
+
+<section class="tarjeta entregas" aria-labelledby="titulo-entregas">
+    <header class="entregas-cabecera">
+        <h2 id="titulo-entregas">Entregas de Primer Respondiente</h2>
+        <span class="conteo">{{total()}} {{total() === 1 ? 'entrega' : 'entregas'}}</span>
+    </header>
+    <div class="filtros" role="group" aria-label="Filtros de entregas">
+        <label>Año<select [(ngModel)]="anio" (ngModelChange)="filtrar()"><option value="">Todos</option>@for(a of catalogos().anios;track a){<option [value]="a">{{a}}</option>}</select></label>
+        <label>Mes<select [(ngModel)]="mes" (ngModelChange)="filtrar()"><option value="">Todos</option>@for(m of meses;track m;let i=$index){<option [value]="i+1">{{m}}</option>}</select></label>
+        <label>Periodo<select [(ngModel)]="quincena" (ngModelChange)="filtrar()"><option value="">Ambas quincenas</option><option value="1">Primera quincena</option><option value="2">Segunda quincena</option></select></label>
+        <label>Entidad<select [(ngModel)]="entidad" (ngModelChange)="filtrar()"><option value="">Todas</option>@for(e of catalogos().entidades;track e.id){<option [value]="e.id">{{e.nombre}}</option>}</select></label>
+        <label>Corporación<select [(ngModel)]="corporacion" (ngModelChange)="filtrar()"><option value="">Todas</option>@for(c of catalogos().corporaciones;track c.codigo){<option [value]="c.codigo">{{c.nombre}}</option>}</select></label>
+        <button type="button" class="secundario limpiar" (click)="limpiar()"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i> Limpiar filtros</button>
+    </div>
+    @if(mensaje()) { <p class="resultado" role="status">{{ mensaje() }}</p> }
+    <div class="tabla-scroll" [attr.aria-busy]="consultando()">
+        <table>
+            <thead><tr>
+                @for(c of columnas; track c.clave) {
+                    <th scope="col" [attr.aria-sort]="orden === c.clave ? (descendente ? 'descending' : 'ascending') : null">
+                        <button type="button" class="orden" (click)="ordenar(c.clave)">
+                            {{c.nombre}} <span aria-hidden="true">{{orden === c.clave ? (descendente ? '↓' : '↑') : '↕'}}</span>
+                        </button>
+                    </th>
+                }
+            </tr></thead>
+            <tbody>
+                @for(e of entregas(); track e.folio) {
+                    <tr>
+                        <td>{{ e.modulo }}</td>
+                        <td class="periodo">{{ e.inicio | date:'dd/MM/yyyy' }} <span>al</span> {{ e.fin | date:'dd/MM/yyyy' }}</td>
+                        <td>{{ e.alcance }}</td>
+                        <td><span class="folio">{{ e.folio }}</span></td>
+                        <td>
+                            @if(e.reabierta) {
+                                <span class="autorizada"><i class="fa-solid fa-check" aria-hidden="true"></i> Autorizada para corrección</span>
+                            } @else {
+                                <button type="button" class="secundario accion" [disabled]="ocupado()" (click)="preparar(e, dialogo)">
+                                    <i class="fa-solid fa-lock-open" aria-hidden="true"></i> Reabrir
+                                </button>
+                            }
+                        </td>
+                    </tr>
+                } @empty {
+                    <tr><td class="sin-entregas" colspan="5">{{ consultando() ? 'Consultando entregas…' : 'Sin entregas para estos filtros.' }}</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <nav class="paginador" aria-label="Paginación de entregas">
+        <label>Filas por página
+            <select [(ngModel)]="tamano" (ngModelChange)="filtrar()">
+                @for(n of [20, 50, 100]; track n) { <option [ngValue]="n">{{n}}</option> }
+            </select>
+        </label>
+        <div class="grupo-pagina">
+            <button type="button" class="secundario" [disabled]="pagina <= 1 || consultando()" (click)="mover(-1)">Anterior</button>
+            <span>Página {{pagina}} de {{paginas}}</span>
+            <button type="button" class="secundario" [disabled]="pagina >= paginas || consultando()" (click)="mover(1)">Siguiente</button>
+        </div>
+    </nav>
+</section>
+
+<dialog #dialogo aria-labelledby="titulo-confirmacion" aria-describedby="aviso-confirmacion">
+    <header><h2 id="titulo-confirmacion">Reabrir entrega</h2></header>
+    <div class="confirmacion">
+        <p>Autorizar una corrección de <strong>{{elegida?.alcance}}</strong> para el folio <strong>{{elegida?.folio}}</strong>.</p>
+        <p id="aviso-confirmacion">El acuse vigente dejará de estar disponible al autorizar la reapertura.</p>
+        <div class="acciones">
+            <button type="button" class="secundario" autofocus (click)="dialogo.close()">Cancelar</button>
+            <button type="button" class="primario" (click)="dialogo.close(); reabrir()">Autorizar reapertura</button>
+        </div>
+    </div>
+</dialog>

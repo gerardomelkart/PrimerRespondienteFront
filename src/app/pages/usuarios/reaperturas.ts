@@ -5,39 +5,12 @@ import { HttpClient } from '@angular/common/http';
 import { Subscription } from 'rxjs';
 interface Catalogos { anios:number[]; entidades:{id:number;nombre:string}[]; corporaciones:{codigo:string;nombre:string}[]; }
 interface Entrega { modulo:string; folio:string; alcance:string; inicio:string; fin:string; reabierta:boolean; }
-@Component({selector:'app-reaperturas',imports:[DatePipe,FormsModule],styles:[`
-.filtros {display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px;align-items:end}
-.filtros label {display:grid;gap:6px}
-.orden {border:0;background:transparent;color:inherit;font:inherit;font-weight:600;cursor:pointer}
-.paginador, .grupo-pagina, .grupo-pagina label {display:flex;align-items:center;flex-wrap:wrap;gap:12px}
-.paginador {justify-content:space-between;margin-top:16px;gap:16px}
-.grupo-pagina label {margin:0;gap:8px}
-.grupo-pagina select {width:auto;margin:0}
-@media (max-width:600px) {.grupo-pagina {width:100%}}
-`],template:`
-<h1>Reaperturas</h1>
-<section class="tarjeta"><h2>Actualizaciones de Fiscalía</h2>
-<p>Controla si las fiscalías pueden modificar respuestas precargadas del año en curso.</p>
-@if(actualizaciones() !== null) {
-    <p role="status">{{ actualizaciones() ? 'Actualizaciones permitidas' : 'Actualizaciones desactivadas' }}</p>
-    <button type="button" class="secundario" [disabled]="guardandoBandera()" (click)="cambiarBandera()">
-        {{ actualizaciones() ? 'Desactivar actualizaciones' : 'Permitir actualizaciones' }}
-    </button>
-} @else { <p>No se ha consultado la configuración de Fiscalía.</p> }
-</section><section class="tarjeta"><h2>Filtros de consulta</h2><div class="filtros">
-<label>Año<select [(ngModel)]="anio" (ngModelChange)="filtrar()"><option value="">Todos</option>@for(a of catalogos().anios;track a){<option [value]="a">{{a}}</option>}</select></label>
-<label>Mes<select [(ngModel)]="mes" (ngModelChange)="filtrar()"><option value="">Todos</option>@for(m of meses;track m;let i=$index){<option [value]="i+1">{{m}}</option>}</select></label>
-<label>Periodo<select [(ngModel)]="quincena" (ngModelChange)="filtrar()"><option value="">Ambas quincenas</option><option value="1">Primera quincena</option><option value="2">Segunda quincena</option></select></label>
-<label>Entidad<select [(ngModel)]="entidad" (ngModelChange)="filtrar()"><option value="">Todas</option>@for(e of catalogos().entidades;track e.id){<option [value]="e.id">{{e.nombre}}</option>}</select></label>
-<label>Corporación<select [(ngModel)]="corporacion" (ngModelChange)="filtrar()"><option value="">Todas</option>@for(c of catalogos().corporaciones;track c.codigo){<option [value]="c.codigo">{{c.nombre}}</option>}</select></label>
-<button class="secundario" (click)="limpiar()">Limpiar filtros</button></div></section><section class="tarjeta"><h2>Entregas vigentes</h2>
-@if(mensaje()) { <p role="status">{{ mensaje() }}</p> }
-<div class="tabla-scroll"><table><thead><tr>@for(c of columnas;track c.clave){<th scope="col" [attr.aria-sort]="orden===c.clave?(descendente?'descending':'ascending'):'none'"><button class="orden" (click)="ordenar(c.clave)">{{c.nombre}} {{orden===c.clave?(descendente?'▼':'▲'):'↕'}}</button></th>}</tr></thead>
-<tbody>@for(e of entregas();track e.folio) { <tr><td>{{e.modulo}}</td><td>{{e.inicio|date:'dd/MM/yyyy'}} al {{e.fin|date:'dd/MM/yyyy'}}</td><td>{{e.alcance}}</td><td>{{e.folio}}</td><td>
-@if(e.reabierta) { Autorizada para corrección } @else { <button class="secundario" [disabled]="ocupado()" (click)="preparar(e, dialogo)">Reabrir</button> }</td></tr> } @empty { <tr><td colspan="5">{{consultando()?'Consultando…':'Sin entregas para estos filtros.'}}</td></tr> }</tbody></table></div><nav class="paginador" aria-label="Paginación de entregas"><div class="grupo-pagina"><span>{{total()}} {{total() === 1 ? 'entrega' : 'entregas'}}</span><label>Filas por página <select [(ngModel)]="tamano" (ngModelChange)="filtrar()">@for(n of [20,50,100];track n){<option [ngValue]="n">{{n}}</option>}</select></label></div><div class="grupo-pagina"><button class="secundario" [disabled]="pagina<=1 || consultando()" (click)="mover(-1)">Anterior</button><span>Página {{pagina}} de {{paginas}}</span><button class="secundario" [disabled]="pagina>=paginas || consultando()" (click)="mover(1)">Siguiente</button></div></nav></section>
-<dialog #dialogo><h2>Reabrir entrega</h2><p>¿Autorizar una corrección de {{elegida?.alcance}} para el folio {{elegida?.folio}}?</p>
-<p>El acuse dejará de estar vigente al autorizar la reapertura.</p>
-<div class="acciones"><button class="secundario" (click)="dialogo.close()">Cancelar</button><button class="primario" (click)="dialogo.close(); reabrir()">Autorizar reapertura</button></div></dialog>`})
+@Component({
+    selector: 'app-reaperturas',
+    imports: [DatePipe, FormsModule],
+    templateUrl: './reaperturas.html',
+    styleUrl: './reaperturas.css'
+})
 export class ReaperturasPage implements OnDestroy {
     private http=inject(HttpClient);
     private consulta?:Subscription;
@@ -51,7 +24,7 @@ export class ReaperturasPage implements OnDestroy {
         this.opciones=this.http.get<Catalogos>('api/reaperturas/catalogos').subscribe({next:r=>this.catalogos.set(r),error:()=>this.mensaje.set('No fue posible consultar los filtros.')});
         this.bandera = this.http.get<{permitidas:boolean}>('api/reaperturas/fiscalia/actualizaciones').subscribe({
             next: r => this.actualizaciones.set(r.permitidas),
-            error: () => this.mensaje.set('No fue posible consultar las actualizaciones de Fiscalía.')
+            error: () => this.errorBandera.set('Configuración no disponible')
         });
         this.cargar();
     }
@@ -73,6 +46,7 @@ export class ReaperturasPage implements OnDestroy {
     }
     private bandera?: Subscription;
     readonly actualizaciones = signal<boolean | null>(null);
+    readonly errorBandera = signal('');
     readonly guardandoBandera = signal(false);
 
     cambiarBandera()
@@ -80,10 +54,10 @@ export class ReaperturasPage implements OnDestroy {
         const actual = this.actualizaciones();
         if(actual === null || this.guardandoBandera()) return;
         this.guardandoBandera.set(true);
-        this.mensaje.set('');
+        this.errorBandera.set('');
         this.bandera = this.http.put<{permitidas:boolean}>('api/reaperturas/fiscalia/actualizaciones', { permitidas: !actual }).subscribe({
             next: r => { this.actualizaciones.set(r.permitidas); this.guardandoBandera.set(false); },
-            error: () => { this.guardandoBandera.set(false); this.mensaje.set('No fue posible cambiar las actualizaciones de Fiscalía.'); }
+            error: () => { this.guardandoBandera.set(false); this.errorBandera.set('No se pudo guardar el cambio. Intenta de nuevo.'); }
         });
     }
 
