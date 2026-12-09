@@ -100,7 +100,7 @@ export class MainLayout
 
     readonly session = inject(SessionService);
     private readonly elemento = inject<ElementRef<HTMLElement>>(ElementRef);
-    pagina: 'reportes-excel' | 'pendientes-rnd' | 'historial' | 'inicio' | 'carga' | 'reporte-primer-respondiente' | 'reporte-completo' | 'usuarios' | 'fiscalias' | 'reaperturas' = 'inicio';
+    pagina: 'reportes-excel' | 'pendientes-rnd' | 'historial-pr' | 'historial-fiscalia' | 'inicio' | 'carga' | 'reporte-primer-respondiente' | 'reporte-completo' | 'usuarios' | 'fiscalias' | 'reaperturas' = 'inicio';
     desplegable: 'informes' | 'cuenta' | null = null;
     menuAbierto = false;
     readonly cambiandoAcceso = signal(false);
@@ -120,7 +120,7 @@ export class MainLayout
 
     get esInforme()
     {
-        return this.pagina === 'reportes-excel' || this.pagina === 'historial' || this.pagina === 'reporte-primer-respondiente' || this.pagina === 'reporte-completo';
+        return this.pagina === 'reportes-excel' || this.pagina === 'historial-pr' || this.pagina === 'historial-fiscalia' || this.pagina === 'reporte-primer-respondiente' || this.pagina === 'reporte-completo';
     }
 
     descripcionAcceso(acceso: AccesoUsuario)
@@ -188,7 +188,8 @@ export class MainLayout
     {
         switch(this.pagina)
         {
-            case 'historial': return 'Historial de cargas';
+            case 'historial-pr': return 'Historial de cargas de Primer Respondiente';
+            case 'historial-fiscalia': return 'Historial de cargas de Fiscalía';
             case 'pendientes-rnd': return 'Pendientes RND';
             case 'carga': return 'Integrar información';
             case 'reporte-primer-respondiente': return 'Reporte primer respondiente';
@@ -203,7 +204,9 @@ export class MainLayout
 
     navegar(pagina: typeof this.pagina)
     {
-        if((pagina === 'fiscalias' && !this.puedeFiscalias)
+        if((pagina === 'historial-pr' && !this.puedeCargar && this.usuario.rol !== 'CONSULTA')
+            || (pagina === 'historial-fiscalia' && !this.puedeFiscalias && this.usuario.rol !== 'CONSULTA')
+            || (pagina === 'fiscalias' && !this.puedeFiscalias)
             || (pagina === 'reporte-primer-respondiente' && this.usuario.rol === 'FISCALIA')
             || ((pagina === 'carga' || pagina === 'pendientes-rnd') && !this.puedeCargar)
             || ((pagina === 'usuarios' || pagina === 'reaperturas') && this.usuario.rol !== 'SUPER_USUARIO')

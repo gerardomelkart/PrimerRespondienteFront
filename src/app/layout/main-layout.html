@@ -38,8 +38,11 @@
                             <button type="button" (click)="navegar('reportes-excel')" [class.selected]="pagina === 'reportes-excel'">
                                 <i class="fa-solid fa-file-excel" aria-hidden="true"></i> Reportes Excel
                             </button>
-                            @if(puedeCargar || puedeFiscalias || usuario.rol === 'CONSULTA') {
-                                <button type="button" [class.selected]="pagina === 'historial'" (click)="navegar('historial')"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> Historial de cargas</button>
+                            @if(puedeCargar || usuario.rol === 'CONSULTA') {
+                                <button type="button" [class.selected]="pagina === 'historial-pr'" (click)="navegar('historial-pr')"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> Historial de cargas de Primer Respondiente</button>
+                            }
+                            @if(puedeFiscalias || usuario.rol === 'CONSULTA') {
+                                <button type="button" [class.selected]="pagina === 'historial-fiscalia'" (click)="navegar('historial-fiscalia')"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> Historial de cargas de Fiscalía</button>
                             }
                             @if(usuario.rol !== 'FISCALIA')
                             {
@@ -98,7 +101,8 @@
 
     <main class="contenido">
         <div class="ruta">Eficiencia Ministerial <span>/</span> Primer Respondiente <span>/</span> {{ tituloPagina }}</div>
-        @if(pagina === 'historial' && (puedeCargar || puedeFiscalias || usuario.rol === 'CONSULTA')) { <app-historial /> }
+        @if(pagina === 'historial-pr') { <app-historial [fiscalia]="false" /> }
+        @if(pagina === 'historial-fiscalia') { <app-historial [fiscalia]="true" /> }
         @if(pagina === 'reportes-excel') {
             <h1>Reportes Excel</h1>
             @for(reporte of reportes; track reporte.ruta; let i = $index) {

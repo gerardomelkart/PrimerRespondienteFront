@@ -1,4 +1,4 @@
-<h1>Historial de cargas</h1>
+<h1>Historial de cargas de {{ fiscalia() ? 'Fiscalía' : 'Primer Respondiente' }}</h1>
 <section class="tarjeta">
     <h2>Entregas confirmadas vigentes</h2>
     <div class="filtros-informe">
@@ -8,14 +8,14 @@
                 @for(u of usuarios(); track u) { <option [value]="u">{{u}}</option> }
             </select></label>
         }
-        <label>Buscar carga<input type="search" [placeholder]="buscarPorModulo ? 'Folio, usuario o módulo' : 'Folio o usuario'" [ngModel]="texto()" (ngModelChange)="texto.set($event); pagina.set(0)"></label>
+        <label>Buscar carga<input type="search" placeholder="Folio, usuario o entidad" [ngModel]="texto()" (ngModelChange)="texto.set($event); pagina.set(0)"></label>
     </div>
     @if(estado()) { <p role="status">{{estado()}}</p> }
     @else if(!filtradas().length) { <p>No hay entregas para esta consulta.</p> }
     @else {
         <div class="tabla-informe"><table>
             <thead><tr>
-                @for(c of columnas; track c[0]) {
+                @for(c of columnas(); track c[0]) {
                     <th scope="col" [attr.aria-sort]="columna()===c[0] ? (sentido()===1?'ascending':'descending') : null">
                         <button class="orden-columna" (click)="ordenar(c[0])">{{c[1]}} {{columna()===c[0] ? (sentido()===1?'▲':'▼') : '↕'}}</button>
                     </th>
@@ -23,7 +23,7 @@
                 <th scope="col">Acuse</th>
             </tr></thead>
             <tbody>@for(f of visibles(); track f.folio) {
-                <tr><td>{{f.fecha | date:'dd/MM/yyyy HH:mm':'-0600'}}</td><td>{{f.usuario}}</td><td>{{f.modulo}}</td>
+                <tr><td>{{f.fecha | date:'dd/MM/yyyy HH:mm':'-0600'}}</td><td>{{f.usuario}}</td><td>{{f.alcance}}</td>
                 <td>{{f.inicio.slice(0,10).split('-').reverse().join('/')}} al {{f.fin.slice(0,10).split('-').reverse().join('/')}}</td>
                 <td>{{f.folio}}</td><td>{{f.registros}}</td><td><button class="secundario" (click)="abrir(f)">Ver acuse</button></td></tr>
             }</tbody>

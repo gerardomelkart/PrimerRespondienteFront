@@ -1,4 +1,4 @@
-import { Component, computed, ElementRef, inject, OnDestroy, signal, viewChild } from '@angular/core';
+import { Component, computed, ElementRef, inject, input, OnInit, OnDestroy, signal, viewChild } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -8,7 +8,7 @@ import { SessionService } from '../../core/services/session.service';
 
 interface Entrega {
     id: string;
-    modulo: string;
+    alcance: string;
     acuseModulo: string;
     usuario: string;
     folio: string;
@@ -31,12 +31,12 @@ interface Entrega {
         .acciones { display: flex; justify-content: flex-end; gap: 12px; align-items: center; }
     `]
 })
-export class HistorialPage implements OnDestroy {
+export class HistorialPage implements OnInit, OnDestroy {
     private http = inject(HttpClient);
     private sanitizer = inject(DomSanitizer);
     private readonly rol = inject(SessionService).sesion()?.usuario.rol;
     readonly administrador = this.rol === 'SUPER_USUARIO';
-    readonly buscarPorModulo = this.administrador || this.rol === 'CONSULTA';
+    readonly fiscalia = input.required<boolean>();
     readonly modal = viewChild.required<ElementRef<HTMLDialogElement>>('modal');
     readonly filas = signal<Entrega[]>([]);
     readonly usuarios = computed(() => [...new Set(this.filas().map(f => f.usuario))].sort());
@@ -51,23 +51,27 @@ export class HistorialPage implements OnDestroy {
         const clave = this.columna();
         return this.filas().filter(f => (!this.usuario() || f.usuario === this.usuario()) &&
             (f.folio.toLocaleLowerCase('es').includes(texto) || f.usuario.toLocaleLowerCase('es').includes(texto) ||
-                (this.buscarPorModulo && f.modulo.toLocaleLowerCase('es').includes(texto))))
+                (f.alcance ?? '').toLocaleLowerCase('es').includes(texto)))
             .sort((a,b) => String(a[clave]).localeCompare(String(b[clave]), 'es', {numeric:true}) * this.sentido());
     });
     readonly paginas = computed(() => Math.max(1, Math.ceil(this.filtradas().length / this.tamano())));
     readonly visibles = computed(() => this.filtradas().slice(this.pagina()*this.tamano(), (this.pagina()+1)*this.tamano()));
-    readonly columnas: [keyof Entrega, string][] = [['fecha','Fecha de entrega'],['usuario','Usuario'],['modulo','Módulo'],
-        ['inicio','Periodo'],['folio','Folio'],['registros','Registros']];
+    readonly columnas = computed<[keyof Entrega, string][]>(() => [['fecha','Fecha de entrega'],['usuario','Usuario'],['alcance','Entidad o institución'],
+        ['inicio',this.fiscalia() ? 'Rango de origen' : 'Periodo'],['folio','Folio'],['registros','Registros']]);
     readonly estado = signal('Consultando cargas…');
     readonly pdf = signal<SafeResourceUrl|null>(null);
     readonly mensajePdf = signal('');
     folio = '';
     url = '';
     private solicitudPdf?: Subscription;
-    private lista = this.http.get<Entrega[]>('api/historial/cargas').subscribe({
-        next: filas => { this.filas.set(filas); this.estado.set(''); },
-        error: () => this.estado.set('No fue posible consultar las cargas.')
-    });
+    private lista?: Subscription;
+
+    ngOnInit() {
+        this.lista = this.http.get<Entrega[]>('api/historial/cargas', { params: { fiscalia: this.fiscalia() } }).subscribe({
+            next: filas => { this.filas.set(filas); this.estado.set(''); },
+            error: () => this.estado.set('No fue posible consultar las cargas.')
+        });
+    }
 
     ordenar(clave: keyof Entrega) {
         this.sentido.set(clave === this.columna() ? -this.sentido() : 1);
@@ -99,5 +103,5 @@ export class HistorialPage implements OnDestroy {
         this.pdf.set(null);
     }
 
-    ngOnDestroy() { this.lista.unsubscribe(); this.liberar(); }
+    ngOnDestroy() { this.lista?.unsubscribe(); this.liberar(); }
 }
