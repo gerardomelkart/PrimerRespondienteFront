@@ -5,6 +5,7 @@
 .dato-valor { display: block; padding: 12px 0; color: var(--siiid-guinda); font-size: 16px; }
 .datos-entrega small { display: block; margin-top: 6px; }
 .nota-periodo { margin: 18px 0 24px; color: #777; font-size: 12px; }
+.descargar-plantilla { margin-bottom: 16px; }
 .arrastre { transition: background-color .15s, border-color .15s, box-shadow .15s; }
 .arrastre.con-archivo { border-style: solid; border-color: #78a391; background: #f5faf7; }
 .arrastre:hover, .arrastre:focus-within, .arrastre.arrastrando

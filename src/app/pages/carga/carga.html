@@ -1,7 +1,6 @@
 @if(mensaje()) { <p class="aviso" role="alert">{{ mensaje() }}</p> }
 <div class="titulo">
     <div><span class="etiqueta">RECEPCIÓN DE INFORMACIÓN</span><h1>Cargar detenciones</h1><p class="muted">Selecciona tu periodo y valida el archivo antes de confirmar la entrega.</p></div>
-    <button type="button" class="secundario" (click)="descargar('plantilla', 'Plantilla_PrimerRespondiente.xlsx')"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Descargar plantilla</button>
 </div>
 <div class="progreso"><span [class.actual]="!validacion() && !aceptada()">1. Seleccionar archivo</span><span [class.actual]="validacion()">2. Revisar validación</span><span [class.actual]="aceptada()">3. Folio y acuse</span></div>
 @if(!validacion() && !aceptada())
@@ -51,6 +50,7 @@
         </div>
     </div>
     <p class="nota-periodo">El periodo corresponde a la entrega; el archivo puede incluir detenciones de fechas anteriores.</p>
+    <button type="button" class="primario descargar-plantilla" (click)="descargar('plantilla', 'Plantilla_PrimerRespondiente.xlsx')"><i class="fa-solid fa-download" aria-hidden="true"></i> Descargar plantilla</button>
     <div class="arrastre" [class.arrastrando]="arrastrando" [class.con-archivo]="archivo" (dragover)="$event.preventDefault(); arrastrando = puedeSeleccionarArchivo" (dragleave)="arrastrando = false" (drop)="soltar($event)">
         @if(archivo; as seleccionado)
         {
