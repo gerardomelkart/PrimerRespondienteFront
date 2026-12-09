@@ -1,4 +1,3 @@
-import { AvisoRecarga } from './aviso-recarga';
 import { NgClass } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { Component, ElementRef, HostListener, inject, signal } from '@angular/core';
@@ -17,7 +16,7 @@ import { InformesPage } from '../pages/informes/informes';
 
 @Component({
     selector: 'app-main-layout',
-    imports: [AvisoRecarga, NgClass, PendientesRndPage, FormsModule, InicioPage, CargaPage, UsuariosPage, InformesPage, FiscaliasPage, ReaperturasPage, HistorialPage],
+    imports: [NgClass, PendientesRndPage, FormsModule, InicioPage, CargaPage, UsuariosPage, InformesPage, FiscaliasPage, ReaperturasPage, HistorialPage],
     templateUrl: './main-layout.html',
     styleUrl: './main-layout.css'
 })
@@ -101,7 +100,6 @@ export class MainLayout
     readonly session = inject(SessionService);
     private readonly elemento = inject<ElementRef<HTMLElement>>(ElementRef);
     pagina: 'reportes-excel' | 'pendientes-rnd' | 'historial' | 'inicio' | 'carga' | 'reporte-primer-respondiente' | 'reporte-completo' | 'usuarios' | 'fiscalias' | 'reaperturas' = 'inicio';
-    periodoAvisoFiscalia?: { inicio: string; fin: string };
     desplegable: 'informes' | 'cuenta' | null = null;
     menuAbierto = false;
     readonly cambiandoAcceso = signal(false);
@@ -202,7 +200,7 @@ export class MainLayout
         }
     }
 
-    navegar(pagina: typeof this.pagina, periodoAviso?: { inicio: string; fin: string })
+    navegar(pagina: typeof this.pagina)
     {
         if((pagina === 'fiscalias' && !this.puedeFiscalias)
             || (pagina === 'reporte-primer-respondiente' && this.usuario.rol === 'FISCALIA')
@@ -213,7 +211,6 @@ export class MainLayout
             return;
         }
         if(pagina === 'reportes-excel') this.reportes.forEach(reporte => this.cargarFiltros(reporte));
-        this.periodoAvisoFiscalia = periodoAviso;
         this.pagina = pagina;
         this.menuAbierto = false;
         this.desplegable = null;

@@ -1,18 +1,7 @@
-@for(p of avisosPendientes; track p.inicio) {
-    <div class="aviso">
-        <p>Recarga pendiente del {{ p.inicio | date:'dd/MM/yyyy' }} al {{ p.fin | date:'dd/MM/yyyy' }}.</p>
-        <button type="button" class="secundario" [disabled]="ocupado()" (click)="descargarDesdeAviso(p)">
-            <i class="fa-solid fa-file-excel" aria-hidden="true"></i> Descargar plantilla actualizada
-        </button>
-    </div>
-}
 @if(mensaje()) { <p class="aviso" role="alert">{{ mensaje() }}</p> }
 <div class="titulo"><div><span class="etiqueta">FISCALÍAS</span><h1>Seguimiento ministerial</h1>
-<p class="muted">Seleccione la quincena y valide las respuestas antes de confirmar la entrega.</p></div>
+<p class="muted">Descarga la plantilla acumulada, completa las filas que vas a entregar y valida el archivo.</p></div>
 </div>
-@for(p of opciones()?.enCorreccion ?? []; track p.inicio) {
-    <p class="aviso" role="status">{{ p.nombre }} · Primer Respondiente está corrigiendo su carga. Cuando confirme, descargue la plantilla nueva y presente la entrega completa.</p>
-}
 <div class="progreso"><span [class.actual]="!resultado() && !entrega()">1. Seleccionar archivo</span><span [class.actual]="resultado() && !entrega()">2. Revisar validación</span><span [class.actual]="entrega()">3. Folio y acuse</span></div>
 @if(!resultado() && !entrega()) {
 <section class="tarjeta"><h2>Datos de la entrega</h2>
@@ -26,32 +15,12 @@
         </div>
     </div>
 }
-@if(anios.length) {
-    <span class="dato-label">Periodo de entrega</span>
-    <div class="selector-periodo">
-        <div><label for="anioFiscalia">Año</label><select id="anioFiscalia" [(ngModel)]="anio" (ngModelChange)="cambiarAnio()" [disabled]="ocupado()">
-            <option value="">Seleccione año</option>@for(a of anios; track a) { <option [value]="a">{{ a }}</option> }
-        </select></div>
-        <div><label for="mesFiscalia">Mes</label><select id="mesFiscalia" [(ngModel)]="mes" (ngModelChange)="cambiarMes()" [disabled]="ocupado() || !anio">
-            <option value="">Seleccione mes</option>@for(m of meses; track m) { <option [value]="m">{{ nombresMes[+m - 1] }}</option> }
-        </select></div>
-        <div><label for="periodoFiscalia">Quincena</label><select id="periodoFiscalia" [ngModel]="periodo" (ngModelChange)="cambiarQuincena($event)" [disabled]="ocupado() || !mes">
-            <option value="">Seleccione quincena</option>@for(p of quincenas; track p.inicio) { <option [value]="valor(p)">{{ p.inicio.slice(8,10) === '01' ? 'Primera quincena' : 'Segunda quincena' }}</option> }
-        </select></div>
-    </div>
-    @if(periodo) { <small class="muted">{{ periodo.split('|')[0] | date:'dd/MM/yyyy' }} al {{ periodo.split('|')[1] | date:'dd/MM/yyyy' }}</small> }
-@if(!plantillaDescargada()) {
-    <div class="arrastre">
-        <i class="fa-solid fa-file-excel" aria-hidden="true"></i>
-        <strong>Descarga la plantilla para comenzar</strong>
-        <p>{{ periodo ? 'Completa los campos verdes del Excel. Después, sube el archivo aquí para validarlo.' : 'Selecciona el año, el mes y la quincena para descargar el Excel precargado.' }}</p>
-        <button type="button" class="primario" (click)="descargar()" [disabled]="!periodo || ocupado()">
-            <i class="fa-solid fa-download" aria-hidden="true"></i> Descargar plantilla Excel
-        </button>
-    </div>
-} @else {
-    <p class="nota-periodo" role="status">Completa los campos verdes de la plantilla y sube el archivo en esta sección.</p>
-    <button type="button" class="secundario" (click)="descargar()" [disabled]="ocupado()">Volver a descargar la plantilla</button>
+@if(opciones()?.disponibles) {
+    <p>La plantilla incluye los registros pendientes y las respuestas de este año. Puedes dejar pendientes en blanco.</p>
+    <p class="nota-periodo">{{ opciones()?.actualizacionesPermitidas ? 'Actualizaciones de respuestas precargadas permitidas.' : 'Actualizaciones de respuestas precargadas desactivadas.' }}</p>
+    <button type="button" class="primario" (click)="descargar()" [disabled]="ocupado()">
+        <i class="fa-solid fa-download" aria-hidden="true"></i> Descargar plantilla acumulada
+    </button>
     <div class="arrastre" [class.arrastrando]="arrastrando" [class.con-archivo]="archivo" (dragover)="$event.preventDefault(); arrastrando = !ocupado()" (dragleave)="arrastrando = false" (drop)="soltar($event)">
         @if(archivo; as seleccionado)
         {
@@ -69,10 +38,9 @@
         <button type="button" class="secundario" (click)="selectorArchivo.click()" [disabled]="ocupado()">{{ archivo ? 'Cambiar archivo' : 'Seleccionar archivo' }}</button>
         <input #selectorArchivo hidden type="file" aria-label="Plantilla completada de fiscalía" accept=".xlsx" (change)="seleccionar(selectorArchivo.files); selectorArchivo.value = ''" [disabled]="ocupado()">
     </div>
-    <div class="acciones"><button type="button" class="primario" (click)="validar()" [disabled]="!periodo || !archivo || ocupado()">{{ ocupado() ? 'Procesando…' : 'Validar archivo' }}</button></div>
+    <div class="acciones"><button type="button" class="primario" (click)="validar()" [disabled]="!archivo || ocupado()">{{ ocupado() ? 'Procesando…' : 'Validar archivo' }}</button></div>
 
-}
-} @else if(opciones()) { <p>No hay quincenas pendientes con detenciones para su acceso.</p> }
+} @else if(opciones()) { <p>No hay detenciones disponibles para su ámbito.</p> }
 @if(!opciones() && !ocupado()) { <button type="button" class="secundario" (click)="cargar()">Reintentar</button> }
 </section>
 @if(opciones()?.entregas?.length) {
@@ -87,7 +55,7 @@
 @if(r.errores.length) { <div class="aviso" role="alert"><strong>La carga no puede continuar porque hay datos que revisar.</strong><p>Corrija los errores del archivo y vuelva a cargarlo.</p></div> }
 <div class="acciones"><button type="button" class="secundario" (click)="limpiar()">Regresar y hacer otra carga</button></div>
 @if(r.omitidos){<p role="status">{{ r.omitidos }} filas del archivo ya fueron atendidas por otra entrega. Se omiten de esta confirmación.</p>}
-<div class="resultado-cabecera"><div><h2>{{ r.errores.length ? 'Revise los errores del archivo' : 'Archivo validado' }}</h2><p>{{ r.esperados }} detenciones precargadas · {{ r.recibidos }} recibidas · {{ r.noRecibidos }} no recibidas</p></div>
+<div class="resultado-cabecera"><div><h2>{{ r.errores.length ? 'Revise los errores del archivo' : 'Archivo validado' }}</h2><p>{{ r.esperados }} detenciones disponibles · {{ r.recibidos }} recibidas · {{ r.noRecibidos }} no recibidas</p></div>
 @if(r.errores.length) { <button type="button" class="secundario" (click)="exportarErrores()">Descargar resultados en Excel</button> }</div>
 @if(r.errores.length) {
 <div #tablaResultados class="tabla-scroll"><table class="tabla-validacion"><thead><tr>@for(c of columnas; track c.campo) { <th [attr.aria-sort]="orden === c.campo ? (desc ? 'descending' : 'ascending') : 'none'"><button type="button" class="orden-columna" (click)="ordenarPor(c.campo)">{{ c.nombre }} {{ orden === c.campo ? (desc ? '▼' : '▲') : '↕' }}</button></th> }</tr></thead><tbody>
@@ -126,7 +94,7 @@
         <button type="button" class="secundario" (click)="descargarPdf()" [disabled]="!pdf() || ocupado()"><i class="fa-solid fa-download" aria-hidden="true"></i> {{ entrega() ? 'Descargar acuse PDF' : 'Descargar vista previa' }}</button>
         @if(!entrega())
         {
-            <label class="consentimiento-acuse"><input type="checkbox" [(ngModel)]="aceptada"><span> He revisado las respuestas de esta quincena y confirmo su entrega.</span></label>
+            <label class="consentimiento-acuse"><input type="checkbox" [(ngModel)]="aceptada"><span> He revisado las respuestas de esta entrega y confirmo su entrega.</span></label>
         }
         @if(!entrega()) { <button type="button" class="primario" (click)="validar(true)" [disabled]="ocupado() || !pdf() || !aceptada">{{ ocupado() ? 'Confirmando…' : 'Confirmar entrega' }}</button> }
     </div>

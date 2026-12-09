@@ -1,6 +1,3 @@
-@if(usuario.rol === 'FISCALIA' && puedeFiscalias) {
-    <app-aviso-recarga [acceso]="usuario.idAcceso" (irACarga)="navegar('fiscalias', $event)" />
-}
 <div class="workspace">
     <div class="navbar-band">
         <div class="navbar-inner">
@@ -153,7 +150,7 @@
             }
         }
         @if(pagina === 'inicio') { <app-inicio (ir)="navegar($event)" /> }
-        @if(pagina === 'fiscalias' && puedeFiscalias) { <app-fiscalias [periodoAviso]="periodoAvisoFiscalia" /> }
+        @if(pagina === 'fiscalias' && puedeFiscalias) { <app-fiscalias /> }
         @if(pagina === 'pendientes-rnd' && puedeCargar) { <app-pendientes-rnd /> }
         @if(pagina === 'carga' && puedeCargar) { <app-carga /> }
         @if((pagina === 'reporte-primer-respondiente' && usuario.rol !== 'FISCALIA') || (pagina === 'reporte-completo' && usuario.rol !== 'PRIMER_RESPONDIENTE'))
