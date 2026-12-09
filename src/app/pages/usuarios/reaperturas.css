@@ -54,7 +54,7 @@ h2 { margin: 0; }
 .interruptor:disabled { cursor: wait; opacity: .65; }
 .error-bandera { grid-column: 2 / -1; color: #8e203d; margin: 0; }
 .entregas-cabecera { justify-content: space-between; flex-wrap: wrap; }
-.conteo, .folio { background: #f6eff1; color: #691c32; border-radius: 5px; padding: .3rem .5rem; font-weight: 600; white-space: nowrap; }
+.conteo { background: #f6eff1; color: #691c32; border-radius: 5px; padding: .3rem .5rem; font-weight: 600; white-space: nowrap; }
 .filtros {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
