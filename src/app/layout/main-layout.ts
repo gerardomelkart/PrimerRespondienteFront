@@ -1,3 +1,4 @@
+import { AvisoFiscalia } from './aviso-fiscalia';
 import { NgClass } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { Component, ElementRef, HostListener, inject, signal } from '@angular/core';
@@ -16,7 +17,7 @@ import { InformesPage } from '../pages/informes/informes';
 
 @Component({
     selector: 'app-main-layout',
-    imports: [NgClass, PendientesRndPage, FormsModule, InicioPage, CargaPage, UsuariosPage, InformesPage, FiscaliasPage, ReaperturasPage, HistorialPage],
+    imports: [AvisoFiscalia, NgClass, PendientesRndPage, FormsModule, InicioPage, CargaPage, UsuariosPage, InformesPage, FiscaliasPage, ReaperturasPage, HistorialPage],
     templateUrl: './main-layout.html',
     styleUrl: './main-layout.css'
 })

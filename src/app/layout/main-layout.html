@@ -1,3 +1,6 @@
+@if(usuario.rol === 'FISCALIA' && puedeFiscalias) {
+    <app-aviso-fiscalia [acceso]="usuario.id + '.' + usuario.idAcceso" (irACarga)="navegar('fiscalias')" />
+}
 <div class="workspace">
     <div class="navbar-band">
         <div class="navbar-inner">

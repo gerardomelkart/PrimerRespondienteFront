@@ -1,0 +1,13 @@
+dialog {
+    width: min(34rem, calc(100% - 2rem));
+    padding: 0;
+    border: 0;
+    border-radius: 12px;
+    box-shadow: 0 16px 60px #0004;
+}
+dialog::backdrop { background: #171016a6; }
+header { padding: 1rem 1.25rem; background: #691c32; color: white; }
+h2 { margin: 0; color: inherit; }
+.contenido { padding: 1.25rem; }
+.contenido p:first-child { margin-top: 0; }
+footer { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: .75rem; margin-top: 1.25rem; }

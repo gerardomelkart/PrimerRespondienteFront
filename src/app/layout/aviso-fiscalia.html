@@ -1,0 +1,13 @@
+<dialog #avisoFiscalia aria-labelledby="titulo-recarga-fiscalia" (cancel)="cerrar()">
+    @if(aviso(); as datos) {
+        <header><h2 id="titulo-recarga-fiscalia">Registros por volver a capturar</h2></header>
+        <div class="contenido">
+            <p><strong>{{ datos.total }} {{ datos.total === 1 ? 'respuesta de Fiscalía requiere' : 'respuestas de Fiscalía requieren' }} una nueva captura.</strong> El origen de esos registros cambió o se reabrió para corrección.</p>
+            <p>Descarga la plantilla acumulada desde Fiscalía. Los registros en corrección aparecerán cuando Primer Respondiente confirme la carga corregida.</p>
+            <footer>
+                <button type="button" class="secundario" autofocus (click)="cerrar()">Cerrar</button>
+                <button type="button" class="primario" (click)="abrirCarga()">Ir a Fiscalía</button>
+            </footer>
+        </div>
+    }
+</dialog>
