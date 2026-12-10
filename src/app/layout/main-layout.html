@@ -4,8 +4,8 @@
 <div class="workspace">
     <div class="navbar-band">
         <div class="navbar-inner">
-            <button type="button" class="module-brand" aria-label="Primer Respondiente, ir al inicio" (click)="navegar('inicio')">
-                <strong>Primer Respondiente</strong>
+            <button type="button" class="module-brand" aria-label="Detenciones federales, ir al inicio" (click)="navegar('inicio')">
+                <strong>Detenciones federales</strong>
                 <span>Eficiencia Ministerial</span>
             </button>
 
@@ -100,7 +100,7 @@
     </div>
 
     <main class="contenido">
-        <div class="ruta">Eficiencia Ministerial <span>/</span> Primer Respondiente <span>/</span> {{ tituloPagina }}</div>
+        <div class="ruta">Eficiencia Ministerial <span>/</span> Detenciones federales <span>/</span> {{ tituloPagina }}</div>
         @if(pagina === 'historial-pr') { <app-historial [fiscalia]="false" /> }
         @if(pagina === 'historial-fiscalia') { <app-historial [fiscalia]="true" /> }
         @if(pagina === 'reportes-excel') {
