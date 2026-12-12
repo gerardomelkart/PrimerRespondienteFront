@@ -86,6 +86,7 @@
                 <button type="button" class="secundario" (click)="exportarValidacion()" [disabled]="exportando()"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> {{ exportando() ? 'Generando Excel…' : 'Descargar resultados en Excel' }}</button>
             }
         </div>
+        <app-enlaces-rnd [resultado]="resultado" columna="Fila del Excel" />
         @if(incidencias().length)
         {
             <div #tablaResultados class="tabla-scroll" tabindex="-1" aria-label="Resultados de la validación"><table class="tabla-validacion"><caption class="visually-hidden">Errores y observaciones de la validación</caption><thead><tr>@for(columna of columnasResultado; track columna.campo)

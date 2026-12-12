@@ -1,3 +1,5 @@
+import { EnlacesRnd } from '../carga/enlaces-rnd';
+import { DetalleCruceRnd } from '../../core/models/modelos';
 import { Component, computed, DestroyRef, inject, signal, viewChild, ElementRef } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { finalize } from 'rxjs';
@@ -15,7 +17,8 @@ interface EntregaPendiente {
     pendientes: number;
 }
 
-interface ResultadoPendientes {
+interface ResultadoPendientes extends DetalleCruceRnd {
+    observaciones?: { referencia: number; tipo: string; mensaje: string }[];
     token?: string;
     pdf?: string;
     tabla?: string;
@@ -27,7 +30,7 @@ interface ResultadoPendientes {
 
 @Component({
     selector: 'app-pendientes-rnd',
-    imports: [FormsModule, DecimalPipe],
+    imports: [FormsModule, DecimalPipe, EnlacesRnd],
     styleUrl: '../carga/carga.css',
     styles: [`
         .acuse-contenido .loading-carga-contenido { background: #fff; border-radius: 12px; margin: auto; }
@@ -76,20 +79,21 @@ interface ResultadoPendientes {
                 <div class="resultado-cabecera">
                     <div>
                         <h2 id="titulo-resultado">Resultado de la búsqueda</h2>
-                        <p>{{ cruce.localizados | number }} localizados · {{ cruce.pendientes | number }} pendientes · {{ referenciasConOtraFecha().length | number }} advertencias</p>
+                        <p>{{ cruce.localizados | number }} localizados · {{ cruce.pendientes | number }} pendientes · {{ observaciones().length | number }} advertencias</p>
                         @if(cruce.tabla) { <p class="muted">Fuente consultada: {{ cruce.tabla }}</p> }
                     </div>
                     <button type="button" class="secundario" (click)="abrirAcuse()">
                         <i class="fa-solid fa-file-pdf" aria-hidden="true"></i> Ver acuse previo
                     </button>
                 </div>
-                @if(referenciasConOtraFecha().length) {
+                <app-enlaces-rnd [resultado]="cruce" columna="Referencia del Excel" />
+                @if(observaciones().length) {
                     <div class="tabla-scroll detalle-cruce" #detalleAdvertencias tabindex="-1" aria-label="Advertencias del cruce">
                             <table class="tabla-validacion">
                                 <thead><tr><th scope="col">Tipo</th><th scope="col">Referencia del Excel</th><th scope="col">Mensaje</th></tr></thead>
                                 <tbody>
-                                    @for(referencia of referenciasConOtraFecha(); track referencia) {
-                                        <tr><td><span class="tipo-incidencia">Advertencia</span></td><td>{{ referencia }}</td><td>{{ localizadasConAdvertencia().has(referencia) ? 'Localizado por nombre. La fecha de RND difiere de la informada o no está disponible.' : 'Coincidencia en RND_FA con otra fecha. El registro sigue pendiente.' }}</td></tr>
+                                    @for(aviso of observaciones(); track $index) {
+                                        <tr><td><span class="tipo-incidencia">{{ aviso.tipo }}</span></td><td>{{ aviso.referencia }}</td><td>{{ aviso.mensaje }}</td></tr>
                                     }
                                 </tbody>
                             </table>
@@ -166,8 +170,8 @@ interface ResultadoPendientes {
             <div class="resumen-advertencias">
                 <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
                 <div>
-                    <h2 id="titulo-advertencias-pendientes">{{ referenciasConOtraFecha().length | number }} {{ referenciasConOtraFecha().length === 1 ? 'advertencia' : 'advertencias' }} en la búsqueda</h2>
-                    <p id="detalle-advertencias-pendientes">Hay coincidencias de nombre con diferencias en la fecha de detención. Puedes revisar las referencias o abrir el acuse previo. La actualización se guarda al confirmar.</p>
+                    <h2 id="titulo-advertencias-pendientes">{{ observaciones().length | number }} {{ observaciones().length === 1 ? 'advertencia' : 'advertencias' }} en la búsqueda</h2>
+                    <p id="detalle-advertencias-pendientes">Revisa las referencias señaladas o abre el acuse previo. La actualización se guarda al confirmar.</p>
                     <div class="acciones-advertencias">
                         <button type="button" class="primario" (click)="revisarAdvertencias()" autofocus>Revisar advertencias</button>
                         <button type="button" class="secundario" (click)="abrirAcuse()">Continuar al acuse previo</button>
@@ -227,8 +231,15 @@ export class PendientesRndPage {
     private readonly modalAcuse = viewChild.required<ElementRef<HTMLDialogElement>>('modalAcuse');
     private readonly detalleAdvertencias = viewChild<ElementRef<HTMLDivElement>>('detalleAdvertencias');
     readonly resultado = signal<ResultadoPendientes | null>(null);
-    readonly referenciasConOtraFecha = () => this.resultado()?.referenciasConOtraFecha ?? [];
-    readonly localizadasConAdvertencia = computed(() => new Set(this.resultado()?.referenciasLocalizadasConOtraFecha ?? []));
+    readonly observaciones = computed(() => {
+        const r = this.resultado();
+        if(r?.observaciones) return r.observaciones;
+        const localizadas = new Set(r?.referenciasLocalizadasConOtraFecha);
+        return (r?.referenciasConOtraFecha ?? []).map(referencia => ({
+            referencia, tipo: 'Advertencia', mensaje: localizadas.has(referencia)
+                ? 'Localizado por nombre con otra fecha.' : 'Coincidencia en RND_FA con otra fecha. El registro sigue pendiente.'
+        }));
+    });
     readonly acuse = signal<SafeResourceUrl | null>(null);
     readonly confirmada = signal(false);
     readonly cargandoAcuse = signal(false);
@@ -420,7 +431,7 @@ export class PendientesRndPage {
                     this.entregaProcesada = entrega;
                     this.ocupado.set(false);
                     modal.close();
-                    if(this.referenciasConOtraFecha().length) this.modalAdvertencias().nativeElement.showModal();
+                    if(this.observaciones().length) this.modalAdvertencias().nativeElement.showModal();
                     else this.abrirAcuse();
                 },
                 error: error => {

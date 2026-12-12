@@ -67,7 +67,12 @@ export interface Carga
     confirmadoUtc: string;
 }
 
-export interface Validacion
+export interface DetalleCruceRnd {
+    enlaces?: { referencia: number; metodo: string; folio: string }[];
+    metodos?: { metodo: string; cantidad: number }[];
+}
+
+export interface Validacion extends DetalleCruceRnd
 {
     cruces?: IncidenciaValidacion[] | null;
     valido: boolean;

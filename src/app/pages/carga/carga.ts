@@ -1,3 +1,4 @@
+import { EnlacesRnd } from './enlaces-rnd';
 import { Component, ElementRef, ViewChild, afterRenderEffect, computed, inject, signal, viewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -10,7 +11,7 @@ import { Carga, Validacion, CatalogosUsuarios, CatalogosCarga, IncidenciaValidac
 
 @Component({
     selector: 'app-carga',
-    imports: [CommonModule, FormsModule],
+    imports: [EnlacesRnd, CommonModule, FormsModule],
     templateUrl: './carga.html',
     styleUrl: './carga.css'
 })

@@ -8,14 +8,14 @@ import { Subscription } from 'rxjs';
 interface Totales
 {
     entregas: number; registros: number; folios: number; localizados: number;
-    noLocalizados: number; pendientes: number; duplicados: number;
+    foliosLocalizados: number; noLocalizados: number; pendientes: number; duplicados: number;
 }
 interface Resumen extends Totales { periodoInicio: string; periodoFin: string; corporacion: string; }
 interface Registro
 {
     periodoInicio: string; periodoFin: string; folioEntrega: string; corporacion: string;
     folioRnd: string; fechaDetencion: string; nombreDetenido: string; entidad: string;
-    autoridadPuesta: string; fuero: string; estadoCruce: string; duplicado: boolean; fechaFuente: string | null;
+    folioLocalizado?: string; metodoRnd?: string; autoridadPuesta: string; fuero: string; estadoCruce: string; duplicado: boolean; fechaFuente: string | null;
 }
 interface Informe { totales: Totales; resumen: Resumen[]; registros: Registro[]; pagina: number; tamano: number; }
 interface Opciones
@@ -177,7 +177,7 @@ export class InformesPage
 
     estado(valor: string)
     {
-        return valor === 'LOCALIZADO' ? 'Localizado en RND' : valor === 'NO_LOCALIZADO' ? 'No localizado' : 'Pendiente de cruce';
+        return valor === 'LOCALIZADO' ? 'Localizado en RND' : valor === 'NO_LOCALIZADO' ? 'No localizado' : valor === 'POR_REVISAR' ? 'Por revisar' : 'Pendiente de cruce';
     }
 
     private error(error: HttpErrorResponse)
