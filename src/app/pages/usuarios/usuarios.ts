@@ -131,7 +131,7 @@ export class UsuariosPage
 
     usuarioVacio()
     {
-        return { usuario: '', nombre: '', password: '', activo: true, accesos: [this.accesoVacio()] };
+        return { usuario: '', nombre: '', password: '', restablecer: false, confirmar: '', activo: true, accesos: [this.accesoVacio()] };
     }
 
     abrirNuevo()
@@ -184,7 +184,7 @@ export class UsuariosPage
     {
         if(usuario.eliminado) return;
         this.editando = usuario.id;
-        this.nuevo = { usuario: usuario.usuario, nombre: usuario.nombre, password: '', activo: usuario.activo !== false,
+        this.nuevo = { usuario: usuario.usuario, nombre: usuario.nombre, password: '', restablecer: false, confirmar: '', activo: usuario.activo !== false,
             accesos: (usuario.accesos ?? []).map(a => ({ ...a })) };
         this.mensajeFormulario.set('');
         this.editor.nativeElement.showModal();
@@ -240,6 +240,13 @@ export class UsuariosPage
         });
     }
 
+    alternarPassword()
+    {
+        this.nuevo.restablecer = !this.nuevo.restablecer;
+        this.nuevo.password = this.nuevo.confirmar = '';
+        this.mensajeFormulario.set('');
+    }
+
     guardarUsuario()
     {
         if(this.ocupado())
@@ -250,9 +257,12 @@ export class UsuariosPage
         this.mensajeFormulario.set('');
         const accesos = this.nuevo.accesos.map(a => ({ ...a, entidad: a.ambito === 'ESTATAL' ? a.entidad : null }));
         const datos = { usuario: this.nuevo.usuario, nombre: this.nuevo.nombre, activo: this.nuevo.activo, accesos };
+        const temporal = this.editando !== null && this.nuevo.restablecer;
         const operacion = this.editando === null
             ? this.http.post('api/usuarios', { ...datos, ...accesos[0], accesos, password: this.nuevo.password })
-            : this.http.put(`api/usuarios/${this.editando}`, datos);
+            : this.http.put(`api/usuarios/${this.editando}`, temporal
+                ? { ...datos, passwordTemporal: this.nuevo.password, confirmacion: this.nuevo.confirmar }
+                : datos);
         const propia = this.editando === this.session.sesion()?.usuario.id;
         operacion.subscribe({
             next: () =>
@@ -264,7 +274,7 @@ export class UsuariosPage
                     this.session.cerrar();
                     return;
                 }
-                this.mensaje.set('Usuario guardado. Los cambios de permisos se aplican a sus próximas solicitudes.');
+                this.mensaje.set(temporal ? 'Contraseña temporal guardada. El usuario deberá cambiarla al ingresar.' : 'Usuario guardado. Los cambios de permisos se aplican a sus próximas solicitudes.');
                 this.cargarUsuarios();
             },
             error: error =>

@@ -94,6 +94,34 @@
                         <div><label for="estadoCuenta">Estado de la cuenta</label><select id="estadoCuenta" name="estadoCuenta" [(ngModel)]="nuevo.activo"><option [ngValue]="true">Activa</option><option [ngValue]="false">Inactiva</option></select></div>
                     }
                 </div>
+                @if(editando !== null && editando !== session.sesion()?.usuario?.id)
+                {
+                    <section class="acceso-editor">
+                        <button type="button" class="secundario" [attr.aria-expanded]="nuevo.restablecer" (click)="alternarPassword()">
+                            <i class="fa-solid fa-key" aria-hidden="true"></i>
+                            {{ nuevo.restablecer ? 'Cancelar cambio de contraseña' : 'Restablecer contraseña' }}
+                        </button>
+                        @if(nuevo.restablecer)
+                        {
+                            <p>Al guardar se cerrarán las sesiones del usuario. Deberá cambiar la contraseña temporal al volver a ingresar.</p>
+                            <div class="form-grid">
+                                <div>
+                                    <label for="temporal">Contraseña temporal *</label>
+                                    <input id="temporal" type="password" name="temporal" [(ngModel)]="nuevo.password" required minlength="8" maxlength="72" autocomplete="new-password">
+                                    <small>De 8 caracteres a 72 bytes UTF-8.</small>
+                                </div>
+                                <div>
+                                    <label for="repetir">Confirmar contraseña *</label>
+                                    <input id="repetir" type="password" name="repetir" [(ngModel)]="nuevo.confirmar" required maxlength="72" autocomplete="new-password">
+                                    @if(nuevo.confirmar && nuevo.confirmar !== nuevo.password)
+                                    {
+                                        <small role="alert">Las contraseñas no coinciden.</small>
+                                    }
+                                </div>
+                            </div>
+                        }
+                    </section>
+                }
                 <h3 class="accesos-titulo">Accesos asignados</h3>
                 @for(acceso of nuevo.accesos; track $index; let i = $index)
                 {
@@ -126,7 +154,7 @@
         </div>
         <div class="drawer-actions">
             <button type="button" class="secundario" [disabled]="ocupado()" (click)="cerrarEditor()">Cancelar</button>
-            <button type="submit" class="primario" [disabled]="ocupado() || formulario.invalid || cargando()">{{ ocupado() ? 'Guardando…' : 'Guardar usuario' }}</button>
+            <button type="submit" class="primario" [disabled]="ocupado() || formulario.invalid || cargando() || (nuevo.restablecer && nuevo.password !== nuevo.confirmar)">{{ ocupado() ? 'Guardando…' : 'Guardar usuario' }}</button>
         </div>
     </form>
 </dialog>
