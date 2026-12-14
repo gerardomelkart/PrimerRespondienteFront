@@ -1,3 +1,4 @@
+import { ArrastreExcel } from '../carga/arrastre-excel';
 import { EnlacesRnd } from './enlaces-rnd';
 import { Component, ElementRef, ViewChild, afterRenderEffect, computed, inject, signal, viewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -11,7 +12,7 @@ import { Carga, Validacion, CatalogosUsuarios, CatalogosCarga, IncidenciaValidac
 
 @Component({
     selector: 'app-carga',
-    imports: [EnlacesRnd, CommonModule, FormsModule],
+    imports: [ArrastreExcel, EnlacesRnd, CommonModule, FormsModule],
     templateUrl: './carga.html',
     styleUrl: './carga.css'
 })
@@ -205,7 +206,6 @@ export class CargaPage
     }
 
     archivo: File | null = null;
-    arrastrando = false;
 
     seleccionar(evento: Event)
     {
@@ -215,15 +215,6 @@ export class CargaPage
         if(archivo)
         {
             this.elegir(archivo);
-        }
-    }
-    soltar(evento: DragEvent)
-    {
-        evento.preventDefault();
-        this.arrastrando = false;
-        if(this.puedeSeleccionarArchivo)
-        {
-            this.elegir(evento.dataTransfer?.files[0] ?? null);
         }
     }
     elegir(archivo: File | null)
@@ -260,7 +251,6 @@ export class CargaPage
         if(this.ocupado() || this.exportando()) return;
         this.cerrarAcuse();
         this.quitarArchivo();
-        this.arrastrando = false;
         this.paginaResultado = 1;
         this.ordenResultado.set({ campo: 'tipo', ascendente: true });
         setTimeout(() => document.getElementById('datos-entrega')?.focus());

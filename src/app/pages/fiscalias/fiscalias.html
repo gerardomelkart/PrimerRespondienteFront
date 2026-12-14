@@ -21,7 +21,8 @@
     <button type="button" class="primario" (click)="descargar()" [disabled]="ocupado()">
         <i class="fa-solid fa-download" aria-hidden="true"></i> Descargar plantilla acumulada
     </button>
-    <div class="arrastre" [class.arrastrando]="arrastrando" [class.con-archivo]="archivo" (dragover)="$event.preventDefault(); arrastrando = !ocupado()" (dragleave)="arrastrando = false" (drop)="soltar($event)">
+    <div class="arrastre" [class.con-archivo]="archivo" [arrastreExcel]="!ocupado()"
+        (archivoSoltado)="seleccionar($event)" (avisoArrastre)="mensaje.set($event)">
         @if(archivo; as seleccionado)
         {
             <div class="archivo-seleccionado" role="status">
@@ -36,7 +37,7 @@
         }
         <span>Formato .xlsx</span>
         <button type="button" class="secundario" (click)="selectorArchivo.click()" [disabled]="ocupado()">{{ archivo ? 'Cambiar archivo' : 'Seleccionar archivo' }}</button>
-        <input #selectorArchivo hidden type="file" aria-label="Plantilla completada de fiscalía" accept=".xlsx" (change)="seleccionar(selectorArchivo.files); selectorArchivo.value = ''" [disabled]="ocupado()">
+        <input #selectorArchivo hidden type="file" aria-label="Plantilla completada de fiscalía" accept=".xlsx" (change)="seleccionar(selectorArchivo.files?.[0]); selectorArchivo.value = ''" [disabled]="ocupado()">
     </div>
     <div class="acciones"><button type="button" class="primario" (click)="validar()" [disabled]="!archivo || ocupado()">{{ ocupado() ? 'Procesando…' : 'Validar archivo' }}</button></div>
 

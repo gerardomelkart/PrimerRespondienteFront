@@ -51,7 +51,8 @@
     </div>
     <p class="nota-periodo">El periodo corresponde a la entrega; el archivo puede incluir detenciones de fechas anteriores.</p>
     <button type="button" class="primario descargar-plantilla" (click)="descargar('plantilla', 'Plantilla_PrimerRespondiente.xlsx')"><i class="fa-solid fa-download" aria-hidden="true"></i> Descargar plantilla</button>
-    <div class="arrastre" [class.arrastrando]="arrastrando" [class.con-archivo]="archivo" (dragover)="$event.preventDefault(); arrastrando = puedeSeleccionarArchivo" (dragleave)="arrastrando = false" (drop)="soltar($event)">
+    <div class="arrastre" [class.con-archivo]="archivo" [arrastreExcel]="!ocupado()"
+        (archivoSoltado)="periodoSeleccionado ? elegir($event) : mensaje.set('Selecciona primero el año, el mes y la quincena.')" (avisoArrastre)="mensaje.set($event)">
         @if(archivo; as seleccionado)
         {
             <div class="archivo-seleccionado" role="status">

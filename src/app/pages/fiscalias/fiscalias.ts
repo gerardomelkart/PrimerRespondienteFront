@@ -1,3 +1,4 @@
+import { ArrastreExcel } from '../carga/arrastre-excel';
 import { SessionService } from '../../core/services/session.service';
 import { Component, ElementRef, afterRenderEffect, inject, signal, viewChild } from '@angular/core';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
@@ -10,7 +11,7 @@ interface Entrega { omitidos?: number; id: number; folio: string; inicio: string
 interface Validacion { omitidos?: number; previo?: string; esperados: number; recibidos: number; noRecibidos: number; errores: { fila: number | null; campo: string; detalle: string }[]; }
 interface Opciones { disponibles: number; actualizacionesPermitidas: boolean; entregas: Entrega[]; }
 @Component({
-    selector: 'app-fiscalias', imports: [FormsModule, DecimalPipe, DatePipe], templateUrl: './fiscalias.html', styleUrls: ['../carga/carga.css', './fiscalias.css']
+    selector: 'app-fiscalias', imports: [ArrastreExcel, FormsModule, DecimalPipe, DatePipe], templateUrl: './fiscalias.html', styleUrls: ['../carga/carga.css', './fiscalias.css']
 })
 export class FiscaliasPage
 {
@@ -71,7 +72,6 @@ export class FiscaliasPage
     entrega = signal<Entrega | null>(null);
     aceptada = false;
     archivo?: File;
-    arrastrando = false;
     readonly modal = viewChild.required<ElementRef<HTMLDialogElement>>('modalAcuse');
     private readonly sanitizer = inject(DomSanitizer);
     readonly pdf = signal<SafeResourceUrl | null>(null);
@@ -152,21 +152,14 @@ export class FiscaliasPage
         this.irAPagina(1);
     }
     orden = ''; desc = false;
-    limpiar() { this.liberarPdf(); this.orden = ''; this.desc = false; this.entrega.set(null); this.aceptada = false; this.archivo = undefined; this.arrastrando = false; this.resultado.set(null); this.irAPagina(1); this.mensaje.set(''); }
-    seleccionar(files: FileList | null)
+    limpiar() { this.liberarPdf(); this.orden = ''; this.desc = false; this.entrega.set(null); this.aceptada = false; this.archivo = undefined; this.resultado.set(null); this.irAPagina(1); this.mensaje.set(''); }
+    seleccionar(archivo?: File)
     {
-        if(this.ocupado() || !files?.length) return;
+        if(this.ocupado() || !archivo) return;
         this.limpiar();
-        const archivo = files[0];
-        if(files.length !== 1 || !archivo.name.toLowerCase().endsWith('.xlsx') || !archivo.size)
+        if(!archivo.name.toLowerCase().endsWith('.xlsx') || !archivo.size)
             this.mensaje.set('Seleccione un solo archivo .xlsx con contenido.');
         else this.archivo = archivo;
-    }
-    soltar(evento: DragEvent)
-    {
-        evento.preventDefault();
-        this.arrastrando = false;
-        this.seleccionar(evento.dataTransfer?.files ?? null);
     }
     validar(confirmar = false)
     {

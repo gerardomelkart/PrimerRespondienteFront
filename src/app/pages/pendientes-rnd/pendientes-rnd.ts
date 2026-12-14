@@ -1,3 +1,4 @@
+import { ArrastreExcel } from '../carga/arrastre-excel';
 import { EnlacesRnd } from '../carga/enlaces-rnd';
 import { DetalleCruceRnd } from '../../core/models/modelos';
 import { Component, computed, DestroyRef, inject, signal, viewChild, ElementRef } from '@angular/core';
@@ -30,7 +31,7 @@ interface ResultadoPendientes extends DetalleCruceRnd {
 
 @Component({
     selector: 'app-pendientes-rnd',
-    imports: [FormsModule, DecimalPipe, EnlacesRnd],
+    imports: [ArrastreExcel, FormsModule, DecimalPipe, EnlacesRnd],
     styleUrl: '../carga/carga.css',
     styles: [`
         .acuse-contenido .loading-carga-contenido { background: #fff; border-radius: 12px; margin: auto; }
@@ -120,7 +121,7 @@ interface ResultadoPendientes extends DetalleCruceRnd {
                     <h2>2. Vuelve a buscar en RND</h2>
                     <p class="muted">Si hace falta, corrige el folio, nombre o fecha de detención. Conserva todas las filas y sus referencias.</p>
                     @if(!descargaDisponible) {
-                        <div class="arrastre">
+                        <div class="arrastre" [arrastreExcel]="!ocupado()" (archivoSoltado)="mensaje.set('Descarga primero el Excel de esta entrega.')" (avisoArrastre)="mensaje.set($event)">
                             <i class="fa-solid fa-file-excel" aria-hidden="true"></i>
                             <strong>Descarga el Excel de esta entrega para continuar</strong>
                             <button class="primario" type="button" [disabled]="ocupado()" (click)="descargar()">
@@ -128,8 +129,8 @@ interface ResultadoPendientes extends DetalleCruceRnd {
                             </button>
                         </div>
                     } @else {
-                        <div class="arrastre" [class.con-archivo]="guardado" [class.arrastrando]="arrastrando"
-                            (dragover)="$event.preventDefault(); arrastrando=!ocupado()" (dragleave)="arrastrando=false" (drop)="soltar($event)">
+                        <div class="arrastre" [class.con-archivo]="guardado" [arrastreExcel]="!ocupado()"
+        (archivoSoltado)="seleccionar($event)" (avisoArrastre)="mensaje.set($event)">
                             @if(guardado; as seleccionado) {
                                 <div class="archivo-seleccionado" role="status">
                                     <i class="fa-solid fa-file-excel archivo-icono" aria-hidden="true"></i>
@@ -259,12 +260,10 @@ export class PendientesRndPage {
         this.seleccion = entrega;
         this.entregaDescargada = undefined;
         this.guardado = undefined;
-        this.arrastrando = false;
         this.mensaje.set('');
         this.resultado.set(null);
     }
 
-    arrastrando = false;
 
     seleccionar(archivo?: File) {
         if(this.ocupado() || !this.descargaDisponible || !archivo) return;
@@ -282,11 +281,6 @@ export class PendientesRndPage {
         this.mensaje.set('');
     }
 
-    soltar(evento: DragEvent) {
-        evento.preventDefault();
-        this.arrastrando = false;
-        this.seleccionar(evento.dataTransfer?.files[0]);
-    }
 
     constructor() {
         this.destruccion.onDestroy(() => this.liberarAcuse());
