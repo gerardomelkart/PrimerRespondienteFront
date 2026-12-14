@@ -61,7 +61,7 @@ interface ResultadoPendientes extends DetalleCruceRnd {
             <section class="tarjeta entrega-finalizada" aria-label="Actualización confirmada">
                 <div role="status">
                     <strong><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Actualización confirmada · {{ entregaProcesada?.folio }}</strong>
-                    <p>{{ cruce.localizados | number }} registros localizados en esta actualización · {{ cruce.pendientes | number }} pendientes.</p>
+                    <p>{{ cruce.localizados | number }} {{ cruce.localizados === 1 ? 'registro localizado' : 'registros localizados' }} en esta actualización · {{ cruce.pendientes | number }} pendientes.</p>
                 </div>
                 <button type="button" class="secundario" (click)="abrirAcuse()">Ver acuse</button>
             </section>
@@ -119,7 +119,7 @@ interface ResultadoPendientes extends DetalleCruceRnd {
             @if(seleccion) {
                 <section class="tarjeta paso-archivo">
                     <h2>2. Vuelve a buscar en RND</h2>
-                    <p class="muted">Si hace falta, corrige el folio, nombre o fecha de detención. Conserva todas las filas y sus referencias.</p>
+                    <p class="muted">Puedes corregir el folio, el nombre, la fecha y la entidad de detención según tu acceso. Conserva todas las filas y sus referencias.</p>
                     @if(!descargaDisponible) {
                         <div class="arrastre" [arrastreExcel]="!ocupado()" (archivoSoltado)="mensaje.set('Descarga primero el Excel de esta entrega.')" (avisoArrastre)="mensaje.set($event)">
                             <i class="fa-solid fa-file-excel" aria-hidden="true"></i>
@@ -185,7 +185,7 @@ interface ResultadoPendientes extends DetalleCruceRnd {
                 <div><span>PRIMER RESPONDIENTE</span><h2 id="titulo-acuse-pendientes">{{ resultado()?.token ? 'Vista previa del acuse' : 'Acuse actualizado del periodo' }}</h2></div>
                 <button type="button" class="cerrar-acuse" aria-label="Cerrar acuse" [disabled]="ocupado()" (click)="modalAcuse.close()">×</button>
             </div>
-            <div class="acuse-resumen"><strong>{{ resultado()?.token ? 'Actualización pendiente de confirmar' : entregaProcesada?.folio }}</strong><span>{{ entregaProcesada?.inicio?.slice(0,10) }} al {{ entregaProcesada?.fin?.slice(0,10) }}</span></div>
+            <div class="acuse-resumen"><strong>{{ resultado()?.token ? 'Al confirmar se guardarán las correcciones del Excel, incluso en las filas que sigan pendientes.' : entregaProcesada?.folio }}</strong><span>{{ entregaProcesada?.inicio?.slice(0,10) }} al {{ entregaProcesada?.fin?.slice(0,10) }}</span></div>
             <div class="acuse-contenido">
                 @if(resultado()?.token && ocupado()) {
                     <div class="loading-carga-contenido" role="status">
