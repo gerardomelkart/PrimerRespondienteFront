@@ -41,7 +41,7 @@
                 <span class="acceso-enlace">Ir a carga <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
             </button>
         }
-        @if(session.sesion()!.usuario.rol !== 'FISCALIA')
+        @if(session.permiteInforme('PRIMER_RESPONDIENTE'))
         {
             <button type="button" class="acceso-tarjeta" (click)="ir.emit('reporte-primer-respondiente')">
                 <span class="acceso-icono"><i class="fa-solid fa-chart-column" aria-hidden="true"></i></span>
@@ -57,7 +57,7 @@
                 <span class="acceso-enlace">Gestionar accesos <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
             </button>
         }
-        @if(session.sesion()!.usuario.rol !== 'PRIMER_RESPONDIENTE')
+        @if(session.permiteInforme('FISCALIA'))
         {
             <button type="button" class="acceso-tarjeta" (click)="ir.emit('reporte-completo')">
                 <span class="acceso-icono"><i class="fa-solid fa-file-lines" aria-hidden="true"></i></span>

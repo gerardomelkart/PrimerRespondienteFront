@@ -2,6 +2,7 @@ export interface AccesoUsuario
 {
     id?: number;
     rol: string;
+    moduloConsulta?: string | null;
     institucion: string | null;
     ambito: string;
     entidad: number | null;
@@ -41,6 +42,7 @@ export interface Usuario
     usuario: string;
     nombre: string;
     rol: string;
+    moduloConsulta?: string | null;
     institucion: string | null;
     ambito: string;
     entidad: number | null;

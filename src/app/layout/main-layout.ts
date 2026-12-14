@@ -42,8 +42,11 @@ export class MainLayout
         'fa-chart-column', 'api/informes/completo/tablero-presidencial', 'Tablero_Presidencial.xlsx');
 
     get reportes() {
-        return this.usuario.rol === 'SUPER_USUARIO' || this.usuario.rol === 'CONSULTA'
-            ? [this.detenciones, this.tablero] : [this.detenciones];
+        const reportes = [];
+        if(this.usuario.rol !== 'CONSULTA' || this.session.permiteInforme('PRIMER_RESPONDIENTE')) reportes.push(this.detenciones);
+        if(this.usuario.rol === 'SUPER_USUARIO' || (this.usuario.rol === 'CONSULTA' && this.session.permiteInforme('FISCALIA')))
+            reportes.push(this.tablero);
+        return reportes;
     }
 
     readonly meses = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
@@ -125,6 +128,11 @@ export class MainLayout
 
     descripcionAcceso(acceso: AccesoUsuario)
     {
+        if(acceso.rol === 'CONSULTA')
+        {
+            const modulo = acceso.moduloConsulta === 'AMBOS' ? 'Ambos módulos' : acceso.moduloConsulta === 'FISCALIA' ? 'Fiscalía' : 'Primer Respondiente';
+            return ['Consulta', modulo, acceso.institucion, acceso.entidad ? 'Entidad ' + acceso.entidad : 'Nacional'].filter(Boolean).join(' · ');
+        }
         if(acceso.rol === 'FISCALIA') return `Fiscalía · ${acceso.ambito === 'NACIONAL' ? 'Nacional' : 'Entidad ' + acceso.entidad}`;
         return `${acceso.rol.replaceAll('_', ' ')} · ${acceso.institucion || 'Todas las instituciones'} · ${acceso.ambito === 'NACIONAL' ? 'Nacional' : 'Entidad ' + acceso.entidad}`;
     }
@@ -204,13 +212,13 @@ export class MainLayout
 
     navegar(pagina: typeof this.pagina)
     {
-        if((pagina === 'historial-pr' && !this.puedeCargar && this.usuario.rol !== 'CONSULTA')
-            || (pagina === 'historial-fiscalia' && !this.puedeFiscalias && this.usuario.rol !== 'CONSULTA')
+        if((pagina === 'historial-pr' && !this.session.permiteInforme('PRIMER_RESPONDIENTE'))
+            || (pagina === 'historial-fiscalia' && !this.session.permiteInforme('FISCALIA'))
             || (pagina === 'fiscalias' && !this.puedeFiscalias)
-            || (pagina === 'reporte-primer-respondiente' && this.usuario.rol === 'FISCALIA')
+            || (pagina === 'reporte-primer-respondiente' && !this.session.permiteInforme('PRIMER_RESPONDIENTE'))
             || ((pagina === 'carga' || pagina === 'pendientes-rnd') && !this.puedeCargar)
             || ((pagina === 'usuarios' || pagina === 'reaperturas') && this.usuario.rol !== 'SUPER_USUARIO')
-            || (pagina === 'reporte-completo' && this.usuario.rol === 'PRIMER_RESPONDIENTE'))
+            || (pagina === 'reporte-completo' && !this.session.permiteInforme('FISCALIA')))
         {
             return;
         }

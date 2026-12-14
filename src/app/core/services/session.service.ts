@@ -119,6 +119,13 @@ export class SessionService
         }
     }
 
+    permiteInforme(modulo: 'PRIMER_RESPONDIENTE' | 'FISCALIA')
+    {
+        const u = this.sesion()?.usuario;
+        return u?.rol === 'SUPER_USUARIO' || u?.rol === modulo
+            || (u?.rol === 'CONSULTA' && (u.moduloConsulta === modulo || u.moduloConsulta === 'AMBOS'));
+    }
+
     login(usuario: string, password: string)
     {
         return this.http.post<Sesion>('api/auth/login', { usuario, password }).pipe(tap(sesion => this.guardar(sesion)));

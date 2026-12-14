@@ -38,19 +38,19 @@
                             <button type="button" (click)="navegar('reportes-excel')" [class.selected]="pagina === 'reportes-excel'">
                                 <i class="fa-solid fa-file-excel" aria-hidden="true"></i> Reportes Excel
                             </button>
-                            @if(puedeCargar || usuario.rol === 'CONSULTA') {
+                            @if(session.permiteInforme('PRIMER_RESPONDIENTE')) {
                                 <button type="button" [class.selected]="pagina === 'historial-pr'" (click)="navegar('historial-pr')"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> Historial de cargas de Primer Respondiente</button>
                             }
-                            @if(puedeFiscalias || usuario.rol === 'CONSULTA') {
+                            @if(session.permiteInforme('FISCALIA')) {
                                 <button type="button" [class.selected]="pagina === 'historial-fiscalia'" (click)="navegar('historial-fiscalia')"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> Historial de cargas de Fiscalía</button>
                             }
-                            @if(usuario.rol !== 'FISCALIA')
+                            @if(session.permiteInforme('PRIMER_RESPONDIENTE'))
                             {
                                 <button type="button" [class.selected]="pagina === 'reporte-primer-respondiente'" [attr.aria-current]="pagina === 'reporte-primer-respondiente' ? 'page' : null" (click)="navegar('reporte-primer-respondiente')">
                                     <i class="fa-solid fa-file-lines" aria-hidden="true"></i> Reporte primer respondiente
                                 </button>
                             }
-                            @if(usuario.rol !== 'PRIMER_RESPONDIENTE')
+                            @if(session.permiteInforme('FISCALIA'))
                             {
                                 <button type="button" [class.selected]="pagina === 'reporte-completo'" [attr.aria-current]="pagina === 'reporte-completo' ? 'page' : null" (click)="navegar('reporte-completo')">
                                     <i class="fa-solid fa-table" aria-hidden="true"></i> Reporte completo
@@ -78,7 +78,7 @@
                     <div id="menu-cuenta" class="nav-panel account-panel">
                         <div class="account-summary">
                             <strong>{{ usuario.nombre }}</strong>
-                            @if(usuario.rol !== 'FISCALIA') { <span>{{ usuario.institucion || 'Todas las instituciones' }}</span> }
+                            @if(session.permiteInforme('PRIMER_RESPONDIENTE')) { <span>{{ usuario.institucion || 'Todas las instituciones' }}</span> }
                             <small>{{ usuario.ambito === 'NACIONAL' ? 'Alcance nacional' : 'Entidad ' + usuario.entidad }}</small>
                         </div>
                         @if((usuario.accesos?.length ?? 0) > 1)
@@ -160,7 +160,7 @@
         @if(pagina === 'fiscalias' && puedeFiscalias) { <app-fiscalias /> }
         @if(pagina === 'pendientes-rnd' && puedeCargar) { <app-pendientes-rnd /> }
         @if(pagina === 'carga' && puedeCargar) { <app-carga /> }
-        @if((pagina === 'reporte-primer-respondiente' && usuario.rol !== 'FISCALIA') || (pagina === 'reporte-completo' && usuario.rol !== 'PRIMER_RESPONDIENTE'))
+        @if((pagina === 'reporte-primer-respondiente' && session.permiteInforme('PRIMER_RESPONDIENTE')) || (pagina === 'reporte-completo' && session.permiteInforme('FISCALIA')))
         {
             <app-informes [completo]="pagina === 'reporte-completo'" />
         }

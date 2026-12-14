@@ -75,14 +75,15 @@
 <dialog #editor class="usuario-dialog" aria-labelledby="titulo-usuario" (cancel)="cancelarCierre($event)">
     <form #formulario="ngForm" (ngSubmit)="formulario.valid && guardarUsuario()">
         <div class="drawer-header">
-            <div><h2 id="titulo-usuario">{{ editando === null ? 'Nuevo usuario' : 'Editar usuario' }}</h2><p>Cuenta, perfiles y alcance de acceso.</p></div>
+            <div><h2 id="titulo-usuario">{{ editando === null ? 'Nuevo usuario' : 'Editar usuario' }}</h2><p>Define los datos de la cuenta y los permisos de cada acceso.</p></div>
             <button type="button" class="drawer-close" aria-label="Cerrar formulario" [disabled]="ocupado()" (click)="cerrarEditor()">×</button>
         </div>
         <div class="drawer-body">
             @if(mensajeFormulario()) { <p class="aviso error" role="alert">{{ mensajeFormulario() }}</p> }
             <fieldset [disabled]="ocupado()">
                 <legend class="visually-hidden">Datos de la cuenta</legend>
-                <div class="form-grid">
+                <h3 class="seccion"><i class="fa-solid fa-user" aria-hidden="true"></i> Datos de la cuenta</h3>
+                <div class="form-grid cuenta">
                     <div class="span-2"><label for="nuevoNombre">Nombre completo *</label><input id="nuevoNombre" name="nuevoNombre" [(ngModel)]="nuevo.nombre" required maxlength="200" autocomplete="name"></div>
                     <div><label for="nuevoUsuario">Usuario *</label><input id="nuevoUsuario" name="nuevoUsuario" [(ngModel)]="nuevo.usuario" required maxlength="80" autocomplete="off"></div>
                     @if(editando === null)
@@ -122,35 +123,61 @@
                         }
                     </section>
                 }
-                <h3 class="accesos-titulo">Accesos asignados</h3>
-                @for(acceso of nuevo.accesos; track $index; let i = $index)
+                <h3 class="seccion"><i class="fa-solid fa-user-shield" aria-hidden="true"></i> Accesos asignados</h3>
+                @for(acceso of nuevo.accesos; track acceso; let i = $index)
                 {
                     <section class="acceso-editor">
+                        <div class="fila-acceso"><strong>Acceso {{ i + 1 }}</strong>
+                            @if(nuevo.accesos.length > 1) { <button type="button" class="secundario" [disabled]="nuevo.accesos.length === 1" (click)="nuevo.accesos.splice(i, 1)">Quitar acceso</button> }
+                        </div>
                         <div class="form-grid">
-                            <div class="span-2"><label [for]="'rol' + i">Perfil *</label><select [id]="'rol' + i" [name]="'rol' + i" [(ngModel)]="acceso.rol" required (ngModelChange)="cambiarPerfil(acceso)"><option value="">Seleccione un perfil</option>@for(perfil of perfiles; track perfil.codigo) { <option [value]="perfil.codigo">{{ perfil.nombre }}</option> }</select></div>
-                            @if(acceso.rol !== 'SUPER_USUARIO')
+                            <div class="span-2">
+                                <label [for]="'rol' + i">Perfil *</label>
+                                <select [id]="'rol' + i" [name]="'rol' + i" [(ngModel)]="acceso.rol" required (ngModelChange)="cambiarPerfil(acceso)">
+                                    <option value="">Seleccione un perfil</option>
+                                    @for(perfil of perfiles; track perfil.codigo) { <option [value]="perfil.codigo">{{ perfil.nombre }}</option> }
+                                </select>
+                            </div>
+                            @if(acceso.rol === 'CONSULTA')
                             {
-                                @if(acceso.rol !== 'FISCALIA')
-                                {
-                                <div class="span-2"><label [for]="'institucion' + i">Institución</label><select [id]="'institucion' + i" [name]="'institucion' + i" [(ngModel)]="acceso.institucion" [required]="perfil(acceso)?.requiereInstitucion ?? false" [disabled]="!acceso.rol">
-                                    <option [ngValue]="null">{{ acceso.rol === 'CONSULTA' ? 'Todas las instituciones' : 'Seleccione una institución' }}</option>
-                                    @for(institucion of instituciones(acceso); track institucion.codigo) { <option [value]="institucion.codigo">{{ institucion.nombre }}</option> }
-                                </select></div>
-                                }
-
+                                <div class="span-2">
+                                    <label [for]="'modulo' + i">Módulo de consulta *</label>
+                                    <select [id]="'modulo' + i" [name]="'modulo' + i" [(ngModel)]="acceso.moduloConsulta" required
+                                        (ngModelChange)="acceso.institucion = null; acceso.ambito = ''; acceso.entidad = null">
+                                        <option [ngValue]="null">Seleccione un módulo</option>
+                                        <option value="PRIMER_RESPONDIENTE">Primer Respondiente</option>
+                                        <option value="FISCALIA">Fiscalía</option>
+                                        <option value="AMBOS">Ambos módulos</option>
+                                    </select>
+                                    @if(acceso.moduloConsulta === 'AMBOS') {
+                                        <small>Incluye todas las corporaciones. Para usar alcances distintos, agrega un acceso por módulo.</small>
+                                    }
+                                </div>
                             }
-                            <div><label [for]="'ambito' + i">Alcance *</label><select [id]="'ambito' + i" [name]="'ambito' + i" [(ngModel)]="acceso.ambito" required [disabled]="acceso.rol === 'SUPER_USUARIO'" (ngModelChange)="acceso.entidad = null"><option value="">Seleccione un alcance</option>@for(opcion of ambitos(acceso); track opcion.codigo) { <option [value]="opcion.codigo">{{ opcion.nombre }}</option> }</select></div>
+                            @if(acceso.rol === 'PRIMER_RESPONDIENTE' || acceso.moduloConsulta === 'PRIMER_RESPONDIENTE')
+                            {
+                                <div class="span-2">
+                                    <label [for]="'institucion' + i">Corporación {{ acceso.rol === 'CONSULTA' ? '' : '*' }}</label>
+                                    <select [id]="'institucion' + i" [name]="'institucion' + i" [(ngModel)]="acceso.institucion" [required]="acceso.rol !== 'CONSULTA'">
+                                        <option [ngValue]="null">{{ acceso.rol === 'CONSULTA' ? 'Todas las corporaciones' : 'Seleccione una corporación' }}</option>
+                                        @for(institucion of instituciones(acceso); track institucion.codigo) { <option [value]="institucion.codigo">{{ institucion.nombre }}</option> }
+                                    </select>
+                                </div>
+                            }
+                            @if(acceso.rol && (acceso.rol !== 'CONSULTA' || acceso.moduloConsulta))
+                            {
+                            <div><label [for]="'ambito' + i">Alcance *</label><select [id]="'ambito' + i" [name]="'ambito' + i" [(ngModel)]="acceso.ambito" required [disabled]="acceso.rol === 'SUPER_USUARIO'" (ngModelChange)="acceso.entidad = null"><option value="">Seleccione un alcance</option>@for(opcion of ambitos(acceso); track opcion.codigo) { <option [value]="opcion.codigo">{{ acceso.moduloConsulta === 'FISCALIA' ? (opcion.requiereEntidad ? 'Local' : 'Federal · Nacional') : opcion.nombre }}</option> }</select></div>
                             @if(acceso.ambito === 'ESTATAL')
                             {
                                 <div><label [for]="'entidad' + i">Entidad *</label><select [id]="'entidad' + i" [name]="'entidad' + i" [(ngModel)]="acceso.entidad" required><option [ngValue]="null">Seleccione una entidad</option>@for(entidad of catalogos().entidades; track entidad.id) { <option [ngValue]="entidad.id">{{ entidad.nombre }}</option> }</select></div>
                             }
+                            }
                         </div>
-                        <button type="button" class="secundario" [disabled]="nuevo.accesos.length === 1" (click)="nuevo.accesos.splice(i, 1)">Quitar acceso</button>
                     </section>
                 }
                 <button type="button" class="secundario" [disabled]="nuevo.accesos.length >= 100" (click)="nuevo.accesos.push(accesoVacio())"><i class="fa-solid fa-plus" aria-hidden="true"></i> Agregar acceso</button>
             </fieldset>
-            <p class="permiso-nota">Las instituciones y entidades se obtienen del catálogo del sistema. Los usuarios de fiscalía se asignan por entidad o con alcance nacional, sin institución. Al editar accesos se requiere volver a iniciar sesión en esa cuenta.</p>
+            <p class="nota-acceso">Cada acceso se utiliza por separado. Al editar permisos, el usuario deberá volver a iniciar sesión.</p>
         </div>
         <div class="drawer-actions">
             <button type="button" class="secundario" [disabled]="ocupado()" (click)="cerrarEditor()">Cancelar</button>
