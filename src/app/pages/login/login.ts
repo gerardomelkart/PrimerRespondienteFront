@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { afterRenderEffect, Component, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -20,6 +20,17 @@ export class LoginPage
     actual = '';
     usuario = '';
     password = '';
+
+    private readonly aviso = viewChild.required<ElementRef<HTMLDialogElement>>('aviso');
+
+    constructor()
+    {
+        afterRenderEffect(() =>
+        {
+            const dialogo = this.aviso().nativeElement;
+            if(this.session.avisoInactividad() && !dialogo.open) dialogo.showModal();
+        });
+    }
 
     login(usuario: string, password: string)
     {

@@ -14,6 +14,7 @@ export class SessionService
     private actividadGuardada = 0;
     private temporizador?: ReturnType<typeof setTimeout>;
     private eventos?: AbortController;
+    readonly avisoInactividad = signal(false);
     readonly sesion = signal<Sesion | null>(this.recuperar());
 
     constructor()
@@ -26,10 +27,17 @@ export class SessionService
         const sesion = this.sesion();
         if(sesion && this.tiempoRestante(sesion) <= 0)
         {
+            this.detectarInactividad(sesion);
             this.cerrar();
             return null;
         }
         return sesion;
+    }
+
+    private detectarInactividad(sesion: Sesion)
+    {
+        const limite = this.ultimaActividad + this.limiteInactividad;
+        this.avisoInactividad.set(limite <= Date.now() && limite <= Date.parse(sesion.venceUtc));
     }
 
     private tiempoRestante(sesion: Sesion): number
@@ -85,6 +93,7 @@ export class SessionService
                 this.persistirActividad();
                 return sesion;
             }
+            if(sesion?.token && sesion.usuario) this.detectarInactividad(sesion);
             sessionStorage.removeItem(this.clave);
             sessionStorage.removeItem(this.claveActividad);
         } catch {
@@ -107,6 +116,7 @@ export class SessionService
         }
         if(sesion)
         {
+            this.avisoInactividad.set(false);
             this.ultimaActividad = Date.now();
             this.persistirActividad();
             this.vigilar();

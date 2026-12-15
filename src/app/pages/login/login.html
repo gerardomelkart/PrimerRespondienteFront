@@ -72,3 +72,11 @@
         <small class="access-version">v 0.0.1</small>
     </main>
 </section>
+
+<dialog #aviso class="aviso-sesion" aria-labelledby="titulo-sesion" aria-describedby="motivo-sesion"
+    (close)="session.avisoInactividad.set(false)">
+    <i class="fa-solid fa-clock" aria-hidden="true"></i>
+    <h2 id="titulo-sesion">Sesión cerrada</h2>
+    <p id="motivo-sesion">La sesión se cerró por 10 minutos de inactividad. Para continuar, inicia sesión de nuevo.</p>
+    <button type="button" class="access-submit" autofocus (click)="aviso.close()">Aceptar</button>
+</dialog>

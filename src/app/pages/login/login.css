@@ -368,3 +368,19 @@
     .access-divider { margin-top: 18px; margin-bottom: 12px; }
     .access-footer { margin-top: 24px; padding-top: 16px; padding-bottom: 16px; }
 }
+
+.aviso-sesion {
+    width: min(400px, calc(100vw - 32px));
+    box-sizing: border-box;
+    margin: auto;
+    padding: 28px;
+    border: 0;
+    border-radius: 14px;
+    color: #252125;
+    text-align: center;
+    box-shadow: 0 18px 56px #21081738;
+}
+.aviso-sesion::backdrop { background: #20111bb0; }
+.aviso-sesion i { color: #691c32; font-size: 38px; }
+.aviso-sesion h2 { margin: 14px 0 8px; font-size: 23px; }
+.aviso-sesion p { margin: 0 0 20px; line-height: 1.5; font-size: 15px; }
