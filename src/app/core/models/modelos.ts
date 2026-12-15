@@ -79,6 +79,8 @@ export interface Validacion extends DetalleCruceRnd
     cruces?: IncidenciaValidacion[] | null;
     valido: boolean;
     idCarga: string | null;
+    ampliacion?: { folio: string; total: number; omitidos: number } | null;
+    reposicion?: boolean;
     totalRegistros: number;
     errores: { fila: number; campo: string; mensaje: string; valor?: string | null; cruce?: string | null }[];
     avisos: (string | { fila: number; campo: string; mensaje: string; valor?: string | null; cruce?: string | null })[];

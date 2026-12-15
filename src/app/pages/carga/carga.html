@@ -49,7 +49,7 @@
             @if(catalogos() && !catalogos()!.periodos.length) { <p class="aviso">No hay periodos habilitados para recibir información.</p> }
         </div>
     </div>
-    <p class="nota-periodo">El periodo corresponde a la entrega; el archivo puede incluir detenciones de fechas anteriores.</p>
+    <p class="nota-periodo">Puedes agregar detenciones a quincenas del año en curso o del anterior. La fecha de detención puede ser anterior a la quincena de entrega.</p>
     <button type="button" class="primario descargar-plantilla" (click)="descargar('plantilla', 'Plantilla_PrimerRespondiente.xlsx')"><i class="fa-solid fa-download" aria-hidden="true"></i> Descargar plantilla</button>
     <div class="arrastre" [class.con-archivo]="archivo" [arrastreExcel]="!ocupado()"
         (archivoSoltado)="periodoSeleccionado ? elegir($event) : mensaje.set('Selecciona primero el año, el mes y la quincena.')" (avisoArrastre)="mensaje.set($event)">
@@ -80,6 +80,19 @@
             <div class="aviso" role="alert"><strong>La carga no puede continuar porque hay datos que revisar.</strong><p>Revise los errores, corrija el archivo y vuelva a cargarlo. No se ha confirmado la entrega.</p></div>
         }
         <div class="acciones"><button type="button" class="secundario" (click)="nuevaCarga()" [disabled]="ocupado() || exportando()"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Regresar y hacer otra carga</button></div>
+        @if(resultado.valido && resultado.ampliacion; as base)
+        {
+            <div class="aviso" role="alert">
+                <strong>Esta quincena ya tiene una entrega · {{ base.folio }}</strong>
+                <p>{{ base.total | number }} registrados + {{ resultado.totalRegistros | number }} nuevos = {{ base.total + resultado.totalRegistros | number }} en el acuse quincenal.</p>
+                @if(base.omitidos) { <p>Se omitieron {{ base.omitidos | number }} registros ya entregados.</p> }
+                <p>Los datos anteriores se conservarán. Para corregirlos, solicita la reapertura de toda la quincena.</p>
+            </div>
+        }
+        @if(resultado.valido && resultado.reposicion)
+        {
+            <div class="aviso" role="alert"><strong>Quincena reabierta</strong><p>Este archivo sustituirá la entrega completa. Incluye todos los registros de la quincena.</p></div>
+        }
         <div class="resultado-cabecera">
             <div><h2>{{ resultado.valido ? 'Archivo validado' : 'Revisa los errores del archivo' }}</h2><p>{{ resultado.totalRegistros | number }} registros válidos · {{ resultado.errores.length | number }} errores · {{ resultado.avisos.length | number }} observaciones</p></div>
             @if(incidencias().length)
@@ -115,7 +128,7 @@
             </nav>
             <p class="nota-periodo">El Excel incluye todos los errores y observaciones, con su detalle de cruce, de todas las páginas.</p>
         }
-        @if(resultado.valido) { <p>Al confirmar se registrará la entrega y se generará su folio.</p><button type="button" class="primario" (click)="abrirAcuse(resultado.idCarga!)" [disabled]="ocupado()">Revisar acuse y confirmar</button> }
+        @if(resultado.valido) { @if(!resultado.ampliacion) { <p>Al confirmar se generará el folio de la entrega.</p> }<button type="button" class="primario" (click)="abrirAcuse(resultado.idCarga!)" [disabled]="ocupado()">Revisar acuse y confirmar</button> }
     </section>
 }
 @if(aceptada(); as carga)
@@ -144,6 +157,7 @@
     <div class="acuse-cabecera"><div><span>PRIMER RESPONDIENTE</span><h2 id="titulo-acuse">{{ aceptada() ? 'Acuse definitivo de entrega' : 'Vista previa del acuse' }}</h2></div><button type="button" class="cerrar-acuse" aria-label="Cerrar acuse" (click)="cerrarAcuse()" [disabled]="ocupado()">×</button></div>
     <div class="acuse-resumen" aria-live="polite">
         @if(aceptada(); as carga) { <strong>Entrega recibida · {{ carga.folio }}</strong><span>{{ carga.totalRegistros | number }} registros aceptados</span> }
+        @else if(validacion()?.ampliacion; as base) { <strong>Quincena ya cargada · {{ base.folio }}</strong><span>{{ base.total | number }} registrados + {{ validacion()?.totalRegistros | number }} nuevos</span> }
         @else { <strong>La entrega aún no está confirmada.</strong><span>{{ validacion()?.avisos?.length ?? 0 | number }} advertencias.</span> }
     </div>
     <div class="acuse-contenido">
@@ -158,7 +172,11 @@
         {
             <label class="consentimiento-acuse"><input type="checkbox" [(ngModel)]="aceptaNoLocalizados"><span> Acepto continuar con las advertencias. Los registros no localizados en RND quedan pendientes y no se enviarán a fiscalías.</span></label>
         }
-        @if(!aceptada()) { <button type="button" class="primario" (click)="confirmar()" [disabled]="ocupado() || !acuseUrl() || (requiereAceptarAdvertencias && !aceptaNoLocalizados)">{{ ocupado() ? 'Confirmando…' : 'Confirmar entrega' }}</button> }
+        @if(validacion()?.ampliacion; as base)
+        {
+            <label class="consentimiento-acuse"><input type="checkbox" [(ngModel)]="aceptaAgregar"><span>¿Deseas agregar {{ validacion()?.totalRegistros | number }} registros nuevos a la quincena del folio {{ base.folio }}? Confirmo que se conservarán los datos anteriores.</span></label>
+        }
+        @if(!aceptada()) { <button type="button" class="primario" (click)="confirmar()" [disabled]="ocupado() || !acuseUrl() || faltaConsentimiento">{{ ocupado() ? 'Confirmando…' : validacion()?.ampliacion ? 'Agregar registros' : 'Confirmar entrega' }}</button> }
     </div>
 </dialog>
 

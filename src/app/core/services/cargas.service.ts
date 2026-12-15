@@ -30,9 +30,9 @@ export class CargasService
         return this.http.post(`${this.base}/cargas/validacion/excel`, { filas }, { responseType: 'blob' });
     }
 
-    confirmar(idCarga: string, aceptaNoLocalizados: boolean)
+    confirmar(idCarga: string, aceptaNoLocalizados: boolean, aceptaAgregar: boolean)
     {
-        return this.http.post<Carga>(`${this.base}/cargas/confirmar`, { idCarga, aceptaNoLocalizados });
+        return this.http.post<Carga>(`${this.base}/cargas/confirmar`, { idCarga, aceptaNoLocalizados, aceptaAgregar });
     }
 
     descargar(ruta: string)

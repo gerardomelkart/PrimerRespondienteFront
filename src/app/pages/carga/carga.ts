@@ -31,6 +31,7 @@ export class CargaPage
     @ViewChild('modalAcuse') private modalAcuse?: ElementRef<HTMLDialogElement>;
     private readonly cargasService = inject(CargasService);
     aceptaNoLocalizados = false;
+    aceptaAgregar = false;
     readonly ocupado = signal(false);
     private readonly modalAdvertencias = viewChild<ElementRef<HTMLDialogElement>>('modalAdvertencias');
     private readonly modalProcesando = viewChild<ElementRef<HTMLDialogElement>>('modalProcesando');
@@ -220,6 +221,7 @@ export class CargaPage
     elegir(archivo: File | null)
     {
         if(archivo && !this.puedeSeleccionarArchivo) return;
+        this.aceptaAgregar = false;
         this.aceptaNoLocalizados = false;
         this.validacion.set(null);
         this.aceptada.set(null);
@@ -259,6 +261,7 @@ export class CargaPage
     cambiarPeriodo()
     {
         if(!this.periodoSeleccionado) this.quitarArchivo();
+        this.aceptaAgregar = false;
         this.aceptaNoLocalizados = false;
         this.validacion.set(null);
         this.aceptada.set(null);
@@ -281,6 +284,7 @@ export class CargaPage
         }
         this.ocupado.set(true);
         this.mensaje.set('');
+        this.aceptaAgregar = false;
         this.aceptaNoLocalizados = false;
         this.validacion.set(null);
         this.aceptada.set(null);
@@ -326,15 +330,21 @@ export class CargaPage
         this.abrirAcuse(id);
     }
 
+    get faltaConsentimiento()
+    {
+        return (this.requiereAceptarAdvertencias && !this.aceptaNoLocalizados)
+            || (!!this.validacion()?.ampliacion && !this.aceptaAgregar);
+    }
+
     confirmar()
     {
         const id = this.validacion()?.idCarga;
-        if(!id || this.ocupado() || this.requiereAceptarAdvertencias && !this.aceptaNoLocalizados)
+        if(!id || this.ocupado() || this.faltaConsentimiento)
         {
             return;
         }
         this.ocupado.set(true);
-        this.cargasService.confirmar(id, this.aceptaNoLocalizados).subscribe({
+        this.cargasService.confirmar(id, this.aceptaNoLocalizados, this.aceptaAgregar).subscribe({
             next: carga =>
             {
                 this.aceptada.set(carga);
@@ -343,8 +353,9 @@ export class CargaPage
                     next: datos => this.catalogos.set(datos),
                     error: error => this.error(error)
                 });
+                this.aceptaAgregar = false;
                 this.aceptaNoLocalizados = false;
-        this.validacion.set(null);
+                this.validacion.set(null);
                 this.archivo = null;
                 if(this.selectorArchivo)
                 {
@@ -377,6 +388,7 @@ export class CargaPage
     }
     abrirAcuse(id: string)
     {
+        this.aceptaAgregar = false;
         this.acuseSolicitud?.unsubscribe();
         this.limpiarAcuse();
         this.idAcuse = id;
