@@ -63,11 +63,11 @@
         }
         @else
         {
-            <i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i><strong>{{ periodoSeleccionado ? 'Arrastra aquí tu archivo Excel' : 'Selecciona el año, el mes y la quincena para cargar el Excel' }}</strong>
+            <i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i><strong>{{ periodoSeleccionado ? 'Arrastra aquí tu archivo' : 'Selecciona el año, el mes y la quincena para cargar el archivo' }}</strong>
         }
-        @if(catalogos(); as datos) { <span>Formato .xlsx · Hasta {{ datos.limites.maximoBytes / 1000000 | number:'1.0-1' }} MB · Hasta {{ datos.limites.maximoFilas | number }} registros</span> }
+        @if(catalogos(); as datos) { <span>Formatos .xlsx, .xls, .xlsm y .csv · CSV con coma o punto y coma y fecha dd/mm/aaaa · Hasta {{ datos.limites.maximoBytes / 1000000 | number:'1.0-1' }} MB · Hasta {{ datos.limites.maximoFilas | number }} registros</span> }
         <button type="button" class="secundario" (click)="selectorArchivo.click()" [disabled]="!puedeSeleccionarArchivo">{{ archivo ? 'Cambiar archivo' : 'Seleccionar archivo' }}</button>
-        <input #selectorArchivo class="visually-hidden" type="file" aria-label="Archivo Excel de detenciones" accept=".xlsx" (change)="seleccionar($event)" [disabled]="!puedeSeleccionarArchivo">
+        <input #selectorArchivo class="visually-hidden" type="file" aria-label="Archivo de detenciones" accept=".xlsx,.xls,.xlsm,.csv" (change)="seleccionar($event)" [disabled]="!puedeSeleccionarArchivo">
     </div>
     <div class="acciones"><button type="button" class="primario" (click)="validar()" [disabled]="!archivo || !puedeSeleccionarArchivo">{{ ocupado() ? 'Procesando…' : 'Validar archivo' }}</button></div>
 </section>
@@ -87,7 +87,7 @@
                 <button type="button" class="secundario" (click)="exportarValidacion()" [disabled]="exportando()"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> {{ exportando() ? 'Generando Excel…' : 'Descargar resultados en Excel' }}</button>
             }
         </div>
-        <app-enlaces-rnd [resultado]="resultado" columna="Fila del Excel" />
+        <app-enlaces-rnd [resultado]="resultado" columna="Fila del archivo" />
         @if(incidencias().length)
         {
             <div #tablaResultados class="tabla-scroll" tabindex="-1" aria-label="Resultados de la validación"><table class="tabla-validacion"><caption class="visually-hidden">Errores y observaciones de la validación</caption><thead><tr>@for(columna of columnasResultado; track columna.campo)

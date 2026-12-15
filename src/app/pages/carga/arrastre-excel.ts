@@ -58,7 +58,7 @@ export class ArrastreExcel
             .map(item => item.getAsFile());
         if(archivos.length !== 1 || !archivos[0])
         {
-            this.avisoArrastre.emit('Arrastra un solo archivo Excel (.xlsx) desde tu equipo.');
+            this.avisoArrastre.emit('Arrastra un solo archivo desde tu equipo.');
             return;
         }
         this.archivoSoltado.emit(archivos[0]);

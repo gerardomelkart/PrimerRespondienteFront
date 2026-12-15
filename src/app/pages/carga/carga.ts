@@ -40,8 +40,8 @@ export class CargaPage
     filasPorPagina = 20;
     readonly ordenResultado = signal<{ campo: keyof IncidenciaValidacion; ascendente: boolean }>({ campo: 'tipo', ascendente: true });
     readonly columnasResultado: { campo: keyof IncidenciaValidacion; nombre: string }[] = [
-        { campo: 'tipo', nombre: 'Tipo' }, { campo: 'fila', nombre: 'Fila del Excel' },
-        { campo: 'campo', nombre: 'Campo' }, { campo: 'valor', nombre: 'Valor en el Excel' }, { campo: 'mensaje', nombre: 'Detalle' }, { campo: 'cruce', nombre: 'Resultado del cruce' }
+        { campo: 'tipo', nombre: 'Tipo' }, { campo: 'fila', nombre: 'Fila del archivo' },
+        { campo: 'campo', nombre: 'Campo' }, { campo: 'valor', nombre: 'Valor en el archivo' }, { campo: 'mensaje', nombre: 'Detalle' }, { campo: 'cruce', nombre: 'Resultado del cruce' }
     ];
     private readonly comparador = new Intl.Collator('es-MX', { numeric: true, sensitivity: 'base' });
     @ViewChild('tablaResultados') private tablaResultados?: ElementRef<HTMLElement>;
@@ -224,11 +224,11 @@ export class CargaPage
         this.validacion.set(null);
         this.aceptada.set(null);
         this.mensaje.set('');
-        if(archivo && (!this.catalogos() || !archivo.name.toLowerCase().endsWith('.xlsx')
+        if(archivo && (!this.catalogos() || !/\.(xlsx|xls|xlsm|csv)$/i.test(archivo.name)
             || archivo.size <= 0 || archivo.size > this.catalogos()!.limites.maximoBytes))
         {
             this.archivo = null;
-            this.mensaje.set('Seleccione un Excel .xlsx con contenido y dentro del tamaño permitido.');
+            this.mensaje.set('Seleccione un archivo .xlsx, .xls, .xlsm o .csv con contenido y dentro del tamaño permitido.');
             return;
         }
         this.archivo = archivo;
