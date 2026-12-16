@@ -79,7 +79,7 @@
         {
             <div class="aviso" role="alert"><strong>La carga no puede continuar porque hay datos que revisar.</strong><p>Revise los errores, corrija el archivo y vuelva a cargarlo. No se ha confirmado la entrega.</p></div>
         }
-        <div class="acciones"><button type="button" class="secundario" (click)="nuevaCarga()" [disabled]="ocupado() || exportando()"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Regresar y hacer otra carga</button></div>
+        <div class="acciones"><button type="button" class="secundario" (click)="nuevaCarga()" [disabled]="ocupado() || exportando() || !!procesandoPrevio()"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> {{ resultado.idCarga ? 'Descartar y hacer otra carga' : 'Regresar y hacer otra carga' }}</button></div>
         @if(resultado.valido && resultado.ampliacion; as base)
         {
             <div class="aviso" role="alert">
@@ -128,7 +128,7 @@
             </nav>
             <p class="nota-periodo">El Excel incluye todos los errores y observaciones, con su detalle de cruce, de todas las páginas.</p>
         }
-        @if(resultado.valido) { @if(!resultado.ampliacion) { <p>Al confirmar se generará el folio de la entrega.</p> }<button type="button" class="primario" (click)="abrirAcuse(resultado.idCarga!)" [disabled]="ocupado()">Revisar acuse y confirmar</button> }
+        @if(resultado.valido) { @if(!resultado.ampliacion) { <p>Al confirmar se generará el folio de la entrega.</p> }<button type="button" class="primario" (click)="abrirAcuse(resultado.idCarga!)" [disabled]="ocupado() || !!procesandoPrevio()">Revisar acuse y confirmar</button> }
     </section>
 }
 @if(aceptada(); as carga)
@@ -154,7 +154,7 @@
 </dialog>
 
 <dialog #modalAcuse class="modal-acuse" aria-labelledby="titulo-acuse" (cancel)="cerrarAcuse($event)">
-    <div class="acuse-cabecera"><div><span>PRIMER RESPONDIENTE</span><h2 id="titulo-acuse">{{ aceptada() ? 'Acuse definitivo de entrega' : 'Vista previa del acuse' }}</h2></div><button type="button" class="cerrar-acuse" aria-label="Cerrar acuse" (click)="cerrarAcuse()" [disabled]="ocupado()">×</button></div>
+    <div class="acuse-cabecera"><div><span>PRIMER RESPONDIENTE</span><h2 id="titulo-acuse">{{ aceptada() ? 'Acuse definitivo de entrega' : 'Vista previa del acuse' }}</h2></div><button type="button" class="cerrar-acuse" aria-label="Cerrar acuse" (click)="cerrarAcuse()" [disabled]="ocupado() || !!procesandoPrevio()">×</button></div>
     <div class="acuse-resumen" aria-live="polite">
         @if(aceptada(); as carga) { <strong>Entrega recibida · {{ carga.folio }}</strong><span>{{ carga.totalRegistros | number }} registros aceptados</span> }
         @else if(validacion()?.ampliacion; as base) { <strong>Quincena ya cargada · {{ base.folio }}</strong><span>{{ base.total | number }} registrados + {{ validacion()?.totalRegistros | number }} nuevos</span> }
@@ -166,8 +166,16 @@
         @if(acuseUrl(); as pdf) { <iframe [src]="pdf" title="Vista del acuse de Primer Respondiente"></iframe> }
     </div>
     <div class="acuse-acciones">
-        <button type="button" class="secundario" (click)="cerrarAcuse()" [disabled]="ocupado()">{{ aceptada() ? 'Cerrar' : 'Volver a los resultados' }}</button>
-        <button type="button" class="secundario" (click)="descargarAcuse()" [disabled]="!acuseUrl() || ocupado()"><i class="fa-solid fa-download" aria-hidden="true"></i> {{ aceptada() ? 'Descargar acuse PDF' : 'Descargar vista previa' }}</button>
+        <button type="button" class="secundario" (click)="cerrarAcuse()" [disabled]="ocupado() || !!procesandoPrevio()">{{ aceptada() ? 'Cerrar' : 'Volver a los resultados' }}</button>
+        <button type="button" class="secundario" (click)="descargarAcuse()" [disabled]="!acuseUrl() || ocupado()"><i class="fa-solid fa-download" aria-hidden="true"></i> {{ aceptada() ? 'Descargar acuse PDF' : 'Descargar PDF previo' }}</button>
+        @if(!aceptada())
+        {
+            <button type="button" class="secundario" (click)="descargarExcelPrevio()" [disabled]="ocupado() || !!procesandoPrevio()">
+                <i class="fa-solid fa-file-excel" aria-hidden="true"></i>
+                {{ procesandoPrevio() === 'excel' ? 'Generando Excel…' : 'Excel previo con cruce RND' }}
+            </button>
+        }
+        @if(errorPrevio()) { <div class="aviso error-previo" role="alert">{{ errorPrevio() }}</div> }
         @if(!aceptada() && requiereAceptarAdvertencias)
         {
             <label class="consentimiento-acuse"><input type="checkbox" [(ngModel)]="aceptaNoLocalizados"><span> Acepto continuar con las advertencias. Los registros no localizados en RND quedan pendientes y no se enviarán a fiscalías.</span></label>
@@ -176,7 +184,12 @@
         {
             <label class="consentimiento-acuse"><input type="checkbox" [(ngModel)]="aceptaAgregar"><span>¿Deseas agregar {{ validacion()?.totalRegistros | number }} registros nuevos a la quincena del folio {{ base.folio }}? Confirmo que se conservarán los datos anteriores.</span></label>
         }
-        @if(!aceptada()) { <button type="button" class="primario" (click)="confirmar()" [disabled]="ocupado() || !acuseUrl() || faltaConsentimiento">{{ ocupado() ? 'Confirmando…' : validacion()?.ampliacion ? 'Agregar registros' : 'Confirmar entrega' }}</button> }
+        @if(!aceptada())
+        {
+            <button type="button" class="secundario descartar" (click)="nuevaCarga()" [disabled]="ocupado() || !!procesandoPrevio()">
+                {{ procesandoPrevio() === 'descartar' ? 'Descartando…' : 'Descartar carga' }}
+            </button>
+            <button type="button" class="primario" (click)="confirmar()" [disabled]="ocupado() || !!procesandoPrevio() || !acuseUrl() || faltaConsentimiento">{{ ocupado() ? 'Confirmando…' : validacion()?.ampliacion ? 'Agregar registros' : 'Confirmar entrega' }}</button> }
     </div>
 </dialog>
 

@@ -35,6 +35,11 @@ export class CargasService
         return this.http.post<Carga>(`${this.base}/cargas/confirmar`, { idCarga, aceptaNoLocalizados, aceptaAgregar });
     }
 
+    descartar(id: string)
+    {
+        return this.http.post<void>(`${this.base}/cargas/${id}/descartar`, {});
+    }
+
     descargar(ruta: string)
     {
         return this.http.get(`${this.base}/${ruta}`, { responseType: 'blob', observe: 'response' });

@@ -119,7 +119,7 @@
 .consentimiento-acuse input { flex: 0 0 18px; width: 18px; height: 18px; margin: 2px 0 0; }
 .consentimiento-acuse span { flex: 1; min-width: 0; }
 .acuse-acciones > button:last-child { grid-column: 3; }
-@media(max-width: 650px) {
+@media(max-width: 900px) {
     .acuse-acciones { grid-template-columns: 1fr; max-height: 42dvh; }
     .acuse-acciones > button:last-child { grid-column: 1; }
     .acuse-acciones button { width: 100%; }
@@ -149,3 +149,6 @@
 .resumen-advertencias h2 { margin: 0 0 8px; color: inherit; }
 .resumen-advertencias p { margin: 0 0 16px; }
 .acciones-advertencias { display: flex; flex-wrap: wrap; gap: 12px; }
+
+.acuse-acciones .error-previo { grid-column: 1 / -1; }
+.acuse-acciones .descartar { grid-column: 1; justify-self: start; }

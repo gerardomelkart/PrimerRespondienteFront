@@ -22,6 +22,8 @@ export class CargaPage
     private readonly sanitizer = inject(DomSanitizer);
     readonly acuseUrl = signal<SafeResourceUrl | null>(null);
     readonly cargandoAcuse = signal(false);
+    readonly procesandoPrevio = signal<'excel' | 'descartar' | null>(null);
+    readonly errorPrevio = signal('');
     readonly errorAcuse = signal('');
     private acuseBlob: Blob | null = null;
     private acuseObjectUrl: string | null = null;
@@ -251,6 +253,39 @@ export class CargaPage
     nuevaCarga()
     {
         if(this.ocupado() || this.exportando()) return;
+        const id = this.validacion()?.idCarga;
+        if(id)
+        {
+            if(this.procesandoPrevio() || !window.confirm('¿Descartar esta carga y su cruce RND? Se conservarán las entregas confirmadas.')) return;
+            this.procesandoPrevio.set('descartar');
+            this.errorPrevio.set('');
+            this.cargasService.descartar(id).subscribe({
+                next: () =>
+                {
+                    this.procesandoPrevio.set(null);
+                    this.reiniciarCarga();
+                },
+                error: error =>
+                {
+                    this.procesandoPrevio.set(null);
+                    if(error.status === 404)
+                    {
+                        this.reiniciarCarga();
+                        this.mensaje.set('La vista previa ya no está disponible. Revisa el historial de cargas.');
+                        return;
+                    }
+                    const aviso = 'No se pudo descartar la carga. Vuelve a intentarlo.';
+                    this.errorPrevio.set(aviso);
+                    this.mensaje.set(aviso);
+                }
+            });
+            return;
+        }
+        this.reiniciarCarga();
+    }
+
+    private reiniciarCarga()
+    {
         this.cerrarAcuse();
         this.quitarArchivo();
         this.paginaResultado = 1;
@@ -339,7 +374,7 @@ export class CargaPage
     confirmar()
     {
         const id = this.validacion()?.idCarga;
-        if(!id || this.ocupado() || this.faltaConsentimiento)
+        if(!id || !this.validacion()?.valido || this.ocupado() || this.procesandoPrevio() || this.faltaConsentimiento)
         {
             return;
         }
@@ -373,7 +408,7 @@ export class CargaPage
                     const anterior = this.validacion();
                     if(anterior)
                     {
-                        this.validacion.set({ ...anterior, valido: false, idCarga: null,
+                        this.validacion.set({ ...anterior, valido: false,
                             errores: error.error.errores?.length ? error.error.errores
                                 : [{ fila: 0, campo: 'ENTREGA', mensaje: error.error.mensaje }] });
                         this.paginaResultado = 1;
@@ -392,6 +427,7 @@ export class CargaPage
         this.acuseSolicitud?.unsubscribe();
         this.limpiarAcuse();
         this.idAcuse = id;
+        this.errorPrevio.set('');
         this.errorAcuse.set('');
         this.cargandoAcuse.set(true);
         if(!this.modalAcuse?.nativeElement.open)
@@ -425,6 +461,29 @@ export class CargaPage
         this.abrirAcuse(this.idAcuse);
     }
 
+    descargarExcelPrevio()
+    {
+        const id = this.validacion()?.idCarga;
+        if(!id || this.ocupado() || this.procesandoPrevio()) return;
+        this.procesandoPrevio.set('excel');
+        this.errorPrevio.set('');
+        this.cargasService.descargar(`cargas/${id}/previo-excel`).subscribe({
+            next: respuesta =>
+            {
+                this.procesandoPrevio.set(null);
+                if(respuesta.body?.size)
+                    this.guardarDescarga(respuesta.body, this.nombreRespuesta(respuesta, 'PREVIO_PrimerRespondiente_RND.xlsx'));
+                else this.errorPrevio.set('El Excel está vacío. Vuelve a intentarlo.');
+            },
+            error: error =>
+            {
+                this.procesandoPrevio.set(null);
+                this.errorPrevio.set(error.status === 404 ? 'La vista previa ya no está disponible. Vuelve a validar el archivo.'
+                    : 'No se pudo descargar el Excel previo. Vuelve a intentarlo.');
+            }
+        });
+    }
+
     descargarAcuse()
     {
         if(this.acuseBlob)
@@ -435,7 +494,7 @@ export class CargaPage
 
     cerrarAcuse(evento?: Event)
     {
-        if(this.ocupado())
+        if(this.ocupado() || this.procesandoPrevio())
         {
             evento?.preventDefault();
             return;
