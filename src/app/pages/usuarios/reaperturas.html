@@ -83,8 +83,15 @@
 <dialog #dialogo aria-labelledby="titulo-confirmacion" aria-describedby="aviso-confirmacion">
     <header><h2 id="titulo-confirmacion">Reabrir entrega</h2></header>
     <div class="confirmacion">
-        <p>Autorizar una corrección de <strong>{{elegida?.alcance}}</strong> para el folio <strong>{{elegida?.folio}}</strong>.</p>
-        <p id="aviso-confirmacion">El acuse vigente dejará de estar disponible al autorizar la reapertura.</p>
+        <div id="aviso-confirmacion">
+            <p>Vas a reabrir el folio <strong>{{ elegida?.folio }}</strong> de <strong>{{ elegida?.alcance }}</strong>. La reapertura afecta a <strong>todas las entidades del folio</strong>, aunque hayas filtrado por una sola.</p>
+            <ul>
+                <li>El acuse vigente dejará de estar disponible.</li>
+                <li>La corporación deberá volver a cargar la quincena completa, incluidos los registros sin cambios.</li>
+                <li>Las respuestas de Fiscalía asociadas al folio perderán vigencia. Las fiscalías afectadas recibirán un aviso para volver a capturarlas.</li>
+            </ul>
+            <p><strong>¿Solo quieres agregar registros nuevos?</strong> Selecciona «Cancelar» y entra a «Carga Primer Respondiente». Puedes agregarlos sin reabrir la entrega.</p>
+        </div>
         <div class="acciones">
             <button type="button" class="secundario" autofocus (click)="dialogo.close()">Cancelar</button>
             <button type="button" class="primario" (click)="dialogo.close(); reabrir()">Autorizar reapertura</button>
