@@ -57,7 +57,7 @@ export class CargaPage
             return [];
         }
         const errores = resultado.errores.map<IncidenciaValidacion>(e => ({ tipo: 'Error', fila: e.fila || null, campo: e.campo, mensaje: e.mensaje, valor: e.valor, cruce: e.cruce }));
-        const avisos = resultado.avisos.map<IncidenciaValidacion>(aviso =>
+        const avisos = !resultado.valido || errores.length ? [] : resultado.avisos.map<IncidenciaValidacion>(aviso =>
         {
             if(typeof aviso !== 'string')
             {
