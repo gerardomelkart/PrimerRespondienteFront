@@ -61,7 +61,7 @@
                 </div>
                 @if(usuario.rol === 'SUPER_USUARIO')
                 {
-                    <button type="button" class="nav-link" [class.active]="pagina === 'reaperturas'" (click)="navegar('reaperturas')">Reaperturas</button>
+                    <button type="button" class="nav-link" [class.active]="pagina === 'reaperturas'" (click)="navegar('reaperturas')">Administración de cargas</button>
                     <button type="button" class="nav-link" [class.active]="pagina === 'usuarios'" [attr.aria-current]="pagina === 'usuarios' ? 'page' : null" (click)="navegar('usuarios')">
                         <i class="fa-solid fa-users" aria-hidden="true"></i> Usuarios
                     </button>

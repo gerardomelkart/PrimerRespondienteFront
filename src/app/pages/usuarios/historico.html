@@ -1,0 +1,93 @@
+<section class="tarjeta" aria-labelledby="titulo-importar">
+    <h2 id="titulo-importar">Carga histórica de Primer Respondiente</h2>
+    @if (error()) {
+        <div class="aviso" role="alert">
+            <span>{{ error() }}</span>
+            <button type="button" class="secundario" [disabled]="!!accion()" (click)="actualizar()">Actualizar estado</button>
+        </div>
+    }
+    @if (estado(); as e) {
+        @if (e.trabajo; as t) {
+            <p class="archivo">{{ t.archivo }}</p>
+            @if (t.estado === 'PROCESANDO' || t.estado === 'CONFIRMANDO' || t.estado === 'OCUPADO') {
+                <div role="status">
+                    <strong>{{ t.mensaje }}</strong>
+                    @if (t.total && t.estado === 'PROCESANDO') {
+                        <p>{{ t.procesadas | number }} de {{ t.total | number }} filas revisadas</p>
+                        <progress [value]="t.procesadas" [max]="t.total" aria-label="Filas revisadas"></progress>
+                    } @else { <progress aria-label="Proceso en curso"></progress> }
+                </div>
+                @if (t.estado === 'PROCESANDO') {
+                    <button type="button" class="secundario" (click)="descartar(t)" [disabled]="!!accion()">Cancelar validación</button>
+                }
+            } @else if (t.estado === 'ERROR') {
+                <p class="aviso" role="alert">{{ t.mensaje }}</p>
+                <button type="button" class="secundario" (click)="descartar(t)" [disabled]="!!accion()">Seleccionar otro archivo</button>
+            } @else if (t.resumen; as r) {
+                @if (t.estado === 'CONFIRMADO') {
+                    <p class="exito" role="status"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Histórico confirmado. {{ r.localizados + r.pendientesRnd === 1 ? 'Se integró 1 registro.' : 'Registros integrados · ' + ((r.localizados + r.pendientesRnd) | number) }}</p>
+                } @else {
+                    <p class="aviso">Vista previa sin confirmar. Revisa el cruce antes de guardar. Este previo caduca en una hora.</p>
+                }
+                <dl>
+                    <div><dt>Filas del archivo</dt><dd>{{ r.total | number }}</dd></div>
+                    <div><dt>Localizadas en RND</dt><dd>{{ r.localizados | number }}</dd></div>
+                    <div><dt>Pendientes RND</dt><dd>{{ r.pendientesRnd | number }}</dd></div>
+                    <div><dt>Por corregir</dt><dd>{{ r.incompletos | number }}</dd></div>
+                    <div><dt>Duplicadas</dt><dd>{{ r.duplicados | number }}</dd></div>
+                    <div><dt>Faltas administrativas</dt><dd>{{ r.excluidos | number }}</dd></div>
+                </dl>
+                <p><strong>{{ t.nuevas | number }}</strong> {{ t.nuevas === 1 ? 'entrega nueva' : 'entregas nuevas' }} · <strong>{{ t.ampliaciones | number }}</strong> {{ t.ampliaciones === 1 ? 'entrega' : 'entregas' }} con registros adicionales</p>
+                <div class="tabla-scroll">
+                    <table>
+                        <thead><tr><th>Corporación</th><th>Año</th><th>Filas</th><th>Localizadas</th><th>Pendientes RND</th><th>Por corregir</th><th>Duplicadas</th><th>Faltas administrativas</th></tr></thead>
+                        <tbody>
+                            @for (g of t.grupos; track $index) {
+                                <tr>
+                                    <th scope="row">{{ g.corporacion ?? 'Por identificar' }}</th>
+                                    <td>{{ g.anio ?? 'Sin quincena' }}</td><td>{{ g.total | number }}</td>
+                                    <td>{{ g.localizados | number }}</td><td>{{ g.pendientesRnd | number }}</td>
+                                    <td>{{ g.incompletos | number }}</td><td>{{ g.duplicados | number }}</td><td>{{ g.excluidos | number }}</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                <p>Solo las filas localizadas se envían a Fiscalía. Las pendientes se revisan en <strong>Pendientes RND</strong>. Las incompletas se conservan aquí para su corrección. Las duplicadas y las faltas administrativas se excluyen de las entregas.</p>
+                @if (t.estado === 'PREVIO') {
+                    <label class="aceptar">
+                        <input type="checkbox" [checked]="acepta()" (change)="acepta.set($any($event.target).checked)" [disabled]="!!accion()">
+                        Revisé el resumen y autorizo guardar el histórico e integrar {{ r.localizados + r.pendientesRnd | number }} {{ r.localizados + r.pendientesRnd === 1 ? 'registro' : 'registros' }} sin sustituir entregas anteriores.
+                    </label>
+                    <div class="acciones">
+                        <button type="button" class="secundario" (click)="descartar(t)" [disabled]="!!accion()">Descartar</button>
+                        <button type="button" class="secundario" (click)="descargar(t)" [disabled]="!!accion()"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Descargar previo con cruce RND</button>
+                        <button type="button" class="primario" (click)="confirmar(t)" [disabled]="!acepta() || !!accion()">Confirmar histórico</button>
+                    </div>
+                } @else {
+                    <button type="button" class="secundario" (click)="descartar(t)" [disabled]="!!accion()">Preparar otra carga</button>
+                }
+            }
+        } @else {
+            <p>Selecciona el Excel con las siete columnas de Primer Respondiente o la plantilla de correcciones. La fecha de detención determina la quincena de cada corporación.</p>
+            <div class="selector" (dragover)="$event.preventDefault()" (drop)="$event.preventDefault(); !accion() && archivo.set($event.dataTransfer?.files?.item(0) || null)">
+                <i class="fa-solid fa-file-excel" aria-hidden="true"></i>
+                <strong class="archivo">{{ archivo()?.name || 'Arrastra el Excel aquí' }}</strong>
+                <span>.xlsx · Hasta {{ e.limiteFilas | number }} filas y {{ e.maximoBytes / 1000000 | number }} MB</span>
+                <input #excel hidden type="file" accept=".xlsx" (change)="archivo.set(excel.files?.item(0) || null); excel.value = ''">
+                <button type="button" class="secundario" [disabled]="!!accion()" (click)="excel.click()">Seleccionar archivo</button>
+            </div>
+            <div class="acciones">
+                <button type="button" class="primario" (click)="enviar()" [disabled]="!archivo() || !!accion()">Validar y cruzar con RND</button>
+            </div>
+        }
+        @if (e.pendientes && (!e.trabajo || e.trabajo.estado === 'CONFIRMADO')) {
+            <aside>
+                <h3>Registros por corregir ({{ e.pendientes | number }})</h3>
+                <p>Descarga las filas incompletas, corrige los datos y vuelve a cargar el Excel aquí. Conserva la referencia de cada fila.</p>
+                <button type="button" class="secundario" [disabled]="!!accion()" (click)="descargar()">Descargar correcciones</button>
+            </aside>
+        }
+    } @else if (!error()) { <p role="status">Consultando el estado…</p> }
+    @if (accion()) { <p class="progreso" role="status"><i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> {{ accion() }}</p> }
+</section>

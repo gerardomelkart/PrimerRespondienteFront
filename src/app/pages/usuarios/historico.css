@@ -1,0 +1,40 @@
+:host { display: block; }
+h2, h3 { margin: 0 0 .75rem; }
+h3 { font-size: 1.08rem; }
+.archivo { overflow-wrap: anywhere; }
+.selector {
+    display: grid;
+    gap: .9rem;
+    justify-items: center;
+    padding: 2rem 1rem;
+    border: 2px dashed #ccb99e;
+    background: #faf8f5;
+    border-radius: 8px;
+    text-align: center;
+}
+.selector i { font-size: 2rem; color: #22594d; }
+.selector span { color: #535e6a; }
+.acciones, .aviso, .aceptar { display: flex; gap: .85rem; align-items: center; }
+.acciones { margin-top: 1.25rem; justify-content: end; flex-wrap: wrap; }
+.aviso, .aceptar, .exito {
+    margin: 1rem 0;
+    padding: 1rem;
+    background: #fff5df;
+    border-left: 4px solid #bc955c;
+}
+.aviso { justify-content: space-between; flex-wrap: wrap; }
+.exito { background: #eff7f4; border-color: #22594d; }
+.aceptar { background: #f6f4f2; font-weight: 600; }
+.aceptar input { width: 1.15rem; height: 1.15rem; flex-shrink: 0; accent-color: #691c32; }
+dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: .75rem; }
+dl div { background: #f5f6f8; padding: .85rem; border-radius: 6px; }
+dt { font-size: .88rem; color: #535e6a; }
+dd { font-size: 1.45rem; color: #691c32; margin: 0; font-weight: 700; }
+.tabla-scroll { overflow: auto; max-height: 24rem; margin-bottom: 1.25rem; }
+table { width: 100%; }
+td, th { padding: .75rem; text-align: right; white-space: nowrap; border-bottom: 1px solid #dfe4ec; }
+th:first-child { text-align: left; }
+thead th { background: #f6f4f2; position: sticky; top: 0; }
+progress { display: block; width: 100%; margin: 1rem 0; accent-color: #22594d; }
+.progreso { color: #691c32; margin: 1rem 0 0; font-weight: 600; }
+aside { border-top: 1px solid #dfe4ec; margin-top: 1.5rem; padding-top: 1.5rem; }

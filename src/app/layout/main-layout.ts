@@ -204,7 +204,7 @@ export class MainLayout
             case 'reportes-excel': return 'Reportes Excel';
             case 'reporte-completo': return 'Reporte completo';
             case 'fiscalias': return 'Plantilla de fiscalías';
-            case 'reaperturas': return 'Reapertura de entregas';
+            case 'reaperturas': return 'Administración de cargas';
             case 'usuarios': return 'Usuarios';
             default: return 'Inicio';
         }

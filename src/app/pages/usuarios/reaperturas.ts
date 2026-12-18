@@ -2,12 +2,13 @@ import { Component, inject, signal, OnDestroy } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
+import { HistoricoPage, ConfiguracionHistorica } from './historico';
 import { Subscription } from 'rxjs';
 interface Catalogos { anios:number[]; entidades:{id:number;nombre:string}[]; corporaciones:{codigo:string;nombre:string}[]; }
 interface Entrega { modulo:string; folio:string; alcance:string; inicio:string; fin:string; reabierta:boolean; }
 @Component({
     selector: 'app-reaperturas',
-    imports: [DatePipe, FormsModule],
+    imports: [DatePipe, FormsModule, HistoricoPage],
     templateUrl: './reaperturas.html',
     styleUrl: './reaperturas.css'
 })
@@ -20,7 +21,46 @@ export class ReaperturasPage implements OnDestroy {
     anio=''; mes=''; quincena=''; entidad=''; corporacion=''; pagina=1; tamano=20; orden='inicio'; descendente=true; elegida?:Entrega;
     readonly meses=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
     readonly columnas=[{clave:'modulo',nombre:'Módulo'},{clave:'inicio',nombre:'Periodo'},{clave:'alcance',nombre:'Alcance'},{clave:'folio',nombre:'Folio vigente'},{clave:'reabierta',nombre:'Acción'}];
+    readonly historico = signal<ConfiguracionHistorica | null>(null);
+    readonly verHistorico = signal(false);
+    readonly errorHistorico = signal('');
+    readonly guardandoHistorico = signal(false);
+    private permiso?: Subscription;
+
+    consultarHistorico(){
+        this.permiso?.unsubscribe();
+        this.permiso = this.http.get<ConfiguracionHistorica>('api/historico').subscribe({
+            next: r => this.historico.set(r),
+            error: () => this.errorHistorico.set('No se pudo consultar la configuración de la carga histórica.')
+        });
+    }
+
+    cambiarHistorico(){
+        const c = this.historico();
+        if (!c || this.guardandoHistorico()) return;
+        if (c.habilitada && !window.confirm('Se ocultará la pestaña y se descartarán los previos sin confirmar. ¿Deseas continuar?')) return;
+        this.guardandoHistorico.set(true);
+        this.errorHistorico.set('');
+        this.permiso = this.http.put<ConfiguracionHistorica>('api/historico/habilitacion', {
+            habilitada: !c.habilitada, version: c.version
+        }).subscribe({
+            next: r => { this.historico.set(r); this.guardandoHistorico.set(false); },
+            error: e => {
+                this.errorHistorico.set(e.error?.mensaje || 'No se pudo guardar el permiso.');
+                this.guardandoHistorico.set(false);
+                this.consultarHistorico();
+            }
+        });
+    }
+
+    volver(){
+        this.verHistorico.set(false);
+        this.consultarHistorico();
+        this.cargar();
+    }
+
     constructor(){
+        this.consultarHistorico();
         this.opciones=this.http.get<Catalogos>('api/reaperturas/catalogos').subscribe({next:r=>this.catalogos.set(r),error:()=>this.mensaje.set('No fue posible consultar los filtros.')});
         this.bandera = this.http.get<{permitidas:boolean}>('api/reaperturas/fiscalia/actualizaciones').subscribe({
             next: r => this.actualizaciones.set(r.permitidas),
@@ -28,7 +68,7 @@ export class ReaperturasPage implements OnDestroy {
         });
         this.cargar();
     }
-    ngOnDestroy(){this.consulta?.unsubscribe();this.opciones?.unsubscribe();this.bandera?.unsubscribe();}
+    ngOnDestroy(){this.permiso?.unsubscribe();this.consulta?.unsubscribe();this.opciones?.unsubscribe();this.bandera?.unsubscribe();}
     get paginas(){return Math.max(1,Math.ceil(this.total()/this.tamano));}
     limpiar(){this.anio=this.mes=this.quincena=this.entidad=this.corporacion='';this.filtrar();}
     ordenar(campo:string){this.descendente=this.orden===campo && !this.descendente;this.orden=campo;this.filtrar();}

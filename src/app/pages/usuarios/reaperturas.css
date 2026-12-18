@@ -94,3 +94,15 @@ dialog header h2 { color: inherit; }
 @media (prefers-reduced-motion: reduce) {
     .interruptor, .interruptor span { transition: none; }
 }
+
+.secciones { display: flex; gap: .5rem; margin-bottom: 1.5rem; border-bottom: 1px solid #dfe4ec; }
+.secciones button {
+    padding: .75rem 1rem;
+    background: transparent;
+    color: #535e6a;
+    border: 0;
+    border-bottom: 3px solid transparent;
+    font-weight: 600;
+}
+.secciones button[aria-pressed='true'] { color: #691c32; border-color: currentColor; }
+.secciones i { margin-right: .35rem; }

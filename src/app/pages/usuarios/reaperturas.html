@@ -1,4 +1,17 @@
-<h1>Reaperturas</h1>
+<h1>Administración de cargas</h1>
+@if (historico()?.habilitada) {
+    <nav class="secciones" aria-label="Administración de cargas">
+        <button type="button" [attr.aria-pressed]="!verHistorico()" (click)="verHistorico() && volver()">
+            <i class="fa-solid fa-lock-open" aria-hidden="true"></i> Reaperturas y permisos
+        </button>
+        <button type="button" [attr.aria-pressed]="verHistorico()" [disabled]="guardandoHistorico()" (click)="verHistorico.set(true)">
+            <i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> Carga histórica
+        </button>
+    </nav>
+}
+@if (verHistorico() && historico()?.habilitada) {
+    <app-historico (desactivada)="volver()" />
+} @else {
 
 <section class="tarjeta fiscalia" aria-labelledby="titulo-fiscalia">
     <span class="icono-fiscalia" aria-hidden="true"><i class="fa-solid fa-sliders"></i></span>
@@ -16,6 +29,24 @@
         }
     </div>
     @if(errorBandera() && actualizaciones() !== null) { <p class="error-bandera" role="alert">{{ errorBandera() }}</p> }
+</section>
+
+<section class="tarjeta fiscalia" aria-labelledby="titulo-historico">
+    <span class="icono-fiscalia" aria-hidden="true"><i class="fa-solid fa-clock-rotate-left"></i></span>
+    <div class="fiscalia-texto">
+        <h2 id="titulo-historico">Carga histórica</h2>
+        <p>Habilita la pestaña para importar detenciones de varias corporaciones y quincenas. Solo para superusuarios.</p>
+    </div>
+    <div class="control-fiscalia">
+        @if (historico(); as c) {
+            <span role="status">{{ guardandoHistorico() ? 'Guardando…' : c.habilitada ? 'Habilitada' : 'Desactivada' }}</span>
+            <button type="button" class="interruptor" role="switch" aria-labelledby="titulo-historico"
+                [attr.aria-checked]="c.habilitada" [disabled]="guardandoHistorico()" (click)="cambiarHistorico()">
+                <span aria-hidden="true"><i class="fa-solid" [class.fa-check]="c.habilitada" [class.fa-minus]="!c.habilitada"></i></span>
+            </button>
+        } @else if (!errorHistorico()) { Consultando… }
+    </div>
+    @if (errorHistorico()) { <p class="error-bandera" role="alert">{{ errorHistorico() }}</p> }
 </section>
 
 <section class="tarjeta entregas" aria-labelledby="titulo-entregas">
@@ -98,3 +129,4 @@
         </div>
     </div>
 </dialog>
+}
