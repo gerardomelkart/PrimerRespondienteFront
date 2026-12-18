@@ -2,7 +2,7 @@ import { Component, DestroyRef, inject, output, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { finalize } from 'rxjs';
+import { finalize, Subscription } from 'rxjs';
 
 export interface ConfiguracionHistorica {
     habilitada: boolean;
@@ -19,6 +19,14 @@ interface Resumen {
     incompletos: number;
     duplicados: number;
     excluidos: number;
+}
+
+interface Detalle {
+    total: number;
+    pagina: number;
+    paginas: number;
+    filas: {fila: number; corporacion: string; anio: number | null; categoria: string;
+        campo: string; valor: string; detalle: string; cruce: string}[];
 }
 
 interface Trabajo {
@@ -57,6 +65,31 @@ export class HistoricoPage {
     readonly acepta = signal(false);
     readonly archivo = signal<File | null>(null);
 
+    readonly categorias = ['Filas del archivo', 'Localizadas en RND', 'Pendientes RND', 'Por corregir', 'Duplicadas', 'Faltas administrativas'];
+    readonly filtro = signal('Advertencias');
+    readonly detalle = signal<Detalle | null>(null);
+    readonly esperando = signal(false);
+    private consulta?: Subscription;
+    corporaciones: string[] = [];
+    anios: number[] = [];
+    corporacion = '';
+    anio = '';
+
+    revisar(t: Trabajo, categoria = this.filtro(), pagina = 1) {
+        this.consulta?.unsubscribe();
+        this.detalle.set(null);
+        this.filtro.set(categoria);
+        this.esperando.set(true);
+        this.error.set('');
+        const params = { pagina, categoria: categoria === this.categorias[0] ? '' : categoria,
+            corporacion: this.corporacion, anio: this.anio };
+        this.consulta = this.http.get<Detalle>('api/historico/' + t.id + '/detalle', { params })
+            .pipe(takeUntilDestroyed(this.destroy), finalize(() => this.esperando.set(false))).subscribe({
+                next: resultado => this.detalle.set(resultado),
+                error: () => this.error.set('No se pudo consultar el detalle. Actualiza el estado del previo.')
+            });
+    }
+
     constructor() {
         this.destroy.onDestroy(() => window.clearTimeout(this.espera));
         this.consultar();
@@ -69,6 +102,16 @@ export class HistoricoPage {
                 if (!r.habilitada) { this.desactivada.emit(); return; }
                 if (this.estado()?.trabajo?.id !== r.trabajo?.id) this.acepta.set(false);
                 this.estado.set(r);
+                if (r.trabajo?.estado === 'PREVIO') {
+                    const grupos = r.trabajo.grupos ?? [];
+                    this.corporaciones = [...new Set(grupos.map(g => g.corporacion ?? 'Por identificar'))].sort();
+                    this.anios = [...new Set(grupos.map(g => g.anio ?? 0))].sort();
+                    this.corporacion = this.anio = '';
+                    this.revisar(r.trabajo, 'Advertencias');
+                } else {
+                    this.consulta?.unsubscribe();
+                    this.detalle.set(null);
+                }
                 this.accion.set('');
                 if (r.trabajo && ['PROCESANDO', 'CONFIRMANDO', 'OCUPADO'].includes(r.trabajo.estado))
                     this.espera = window.setTimeout(() => this.consultar(), 3500);
@@ -128,17 +171,18 @@ export class HistoricoPage {
         });
     }
 
-    descargar(t?: Trabajo) {
+    descargar(t?: Trabajo, tipo = 'previo') {
         if (this.accion()) return;
         this.accion.set('Generando Excel…');
         this.error.set('');
-        this.http.get('api/historico/' + (t ? t.id + '/previo' : 'correcciones'), { responseType: 'blob' })
+        this.http.get('api/historico/' + (t ? t.id + '/previo?tipo=' + tipo : 'correcciones'), { responseType: 'blob' })
             .pipe(takeUntilDestroyed(this.destroy), finalize(() => this.accion.set(''))).subscribe({
                 next: blob => {
                     const url = URL.createObjectURL(blob);
                     const enlace = document.createElement('a');
                     enlace.href = url;
-                    enlace.download = t ? 'PREVIO_Historico_RND.xlsx' : 'Correcciones_historico.xlsx';
+                    enlace.download = !t ? 'Correcciones_historico.xlsx' : tipo === 'advertencias'
+                        ? 'Advertencias_historico.xlsx' : tipo === 'incompletas' ? 'Por_corregir.xlsx' : 'PREVIO_Historico_RND.xlsx';
                     enlace.click();
                     window.setTimeout(() => URL.revokeObjectURL(url), 10000);
                 },

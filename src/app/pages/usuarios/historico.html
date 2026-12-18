@@ -29,14 +29,12 @@
                 } @else {
                     <p class="aviso">Vista previa sin confirmar. Revisa el cruce antes de guardar. Este previo caduca en una hora.</p>
                 }
-                <dl>
-                    <div><dt>Filas del archivo</dt><dd>{{ r.total | number }}</dd></div>
-                    <div><dt>Localizadas en RND</dt><dd>{{ r.localizados | number }}</dd></div>
-                    <div><dt>Pendientes RND</dt><dd>{{ r.pendientesRnd | number }}</dd></div>
-                    <div><dt>Por corregir</dt><dd>{{ r.incompletos | number }}</dd></div>
-                    <div><dt>Duplicadas</dt><dd>{{ r.duplicados | number }}</dd></div>
-                    <div><dt>Faltas administrativas</dt><dd>{{ r.excluidos | number }}</dd></div>
-                </dl>
+                <div class="totales">
+                    @for (n of [r.total,r.localizados,r.pendientesRnd,r.incompletos,r.duplicados,r.excluidos]; track $index) {
+                        <button type="button" [disabled]="t.estado !== 'PREVIO'" [attr.aria-pressed]="filtro() === categorias[$index]"
+                            (click)="revisar(t,categorias[$index])">{{ categorias[$index] }}<strong>{{ n | number }}</strong></button>
+                    }
+                </div>
                 <p><strong>{{ t.nuevas | number }}</strong> {{ t.nuevas === 1 ? 'entrega nueva' : 'entregas nuevas' }} · <strong>{{ t.ampliaciones | number }}</strong> {{ t.ampliaciones === 1 ? 'entrega' : 'entregas' }} con registros adicionales</p>
                 <div class="tabla-scroll">
                     <table>
@@ -55,6 +53,51 @@
                 </div>
                 <p>Solo las filas localizadas se envían a Fiscalía. Las pendientes se revisan en <strong>Pendientes RND</strong>. Las incompletas se conservan aquí para su corrección. Las duplicadas y las faltas administrativas se excluyen de las entregas.</p>
                 @if (t.estado === 'PREVIO') {
+                    <h3>Detalle por fila</h3>
+                    <div class="filtros">
+                        <label>Tipo
+                            <select [value]="filtro()" (change)="revisar(t,$any($event.target).value)">
+                                @for (c of ['Advertencias', ...categorias]; track c) { <option [value]="c">{{ c }}</option> }
+                            </select>
+                        </label>
+                        <label>Corporación
+                            <select [value]="corporacion" (change)="corporacion=$any($event.target).value; revisar(t)">
+                                <option value="">Todas</option>
+                                @for (c of corporaciones; track c) { <option [value]="c">{{ c }}</option> }
+                            </select>
+                        </label>
+                        <label>Año
+                            <select [value]="anio" (change)="anio=$any($event.target).value; revisar(t)">
+                                <option value="">Todos</option>
+                                @for (a of anios; track a) { <option [value]="a">{{ a || 'Sin quincena' }}</option> }
+                            </select>
+                        </label>
+                        <button type="button" class="secundario" (click)="corporacion=''; anio=''; revisar(t,'Advertencias')">Restablecer</button>
+                    </div>
+                    @if (esperando()) { <p role="status">Consultando filas…</p> }
+                    @if (detalle(); as d) {
+                        <div class="acciones">
+                            <strong aria-live="polite">{{ d.total | number }} filas · Página {{ d.pagina }} de {{ d.paginas | number }}</strong>
+                            <button class="secundario" [disabled]="d.pagina === 1" (click)="revisar(t,filtro(),d.pagina-1)">Anterior</button>
+                            <button class="secundario" [disabled]="d.pagina === d.paginas" (click)="revisar(t,filtro(),d.pagina+1)">Siguiente</button>
+                        </div>
+                        <div class="tabla-scroll detalle">
+                            <table>
+                                <thead><tr><th>Fila</th><th>Corporación</th><th>Tipo</th><th>Campo</th><th>Valor en el archivo</th><th>Detalle</th><th>Resultado del cruce</th></tr></thead>
+                                <tbody>
+                                    @for (f of d.filas; track f.fila) {
+                                        <tr><th scope="row">{{ f.fila }}</th><td>{{ f.corporacion }} · {{ f.anio || 'Sin quincena' }}</td>
+                                            <td>{{ f.categoria }}</td><td>{{ f.campo }}</td><td>{{ f.valor }}</td><td>{{ f.detalle }}</td><td>{{ f.cruce }}</td></tr>
+                                    } @empty { <tr><td colspan="7">No hay filas con estos filtros.</td></tr> }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                    <p>Las descargas incluyen todas las filas de cada categoría, sin aplicar filtros. Puedes preparar las correcciones ahora. Confirma este histórico antes de subirlas y conserva las referencias. Si descartas el previo, descarta también su plantilla.</p>
+                    <div class="acciones">
+                        <button class="secundario" [disabled]="!!accion()" (click)="descargar(t,'advertencias')">Descargar advertencias en Excel</button>
+                        <button class="secundario" [disabled]="!!accion() || !r.incompletos" (click)="descargar(t,'incompletas')">Descargar registros por corregir</button>
+                    </div>
                     <label class="aceptar">
                         <input type="checkbox" [checked]="acepta()" (change)="acepta.set($any($event.target).checked)" [disabled]="!!accion()">
                         Revisé el resumen y autorizo guardar el histórico e integrar {{ r.localizados + r.pendientesRnd | number }} {{ r.localizados + r.pendientesRnd === 1 ? 'registro' : 'registros' }} sin sustituir entregas anteriores.

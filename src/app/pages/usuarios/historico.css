@@ -26,10 +26,6 @@ h3 { font-size: 1.08rem; }
 .exito { background: #eff7f4; border-color: #22594d; }
 .aceptar { background: #f6f4f2; font-weight: 600; }
 .aceptar input { width: 1.15rem; height: 1.15rem; flex-shrink: 0; accent-color: #691c32; }
-dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: .75rem; }
-dl div { background: #f5f6f8; padding: .85rem; border-radius: 6px; }
-dt { font-size: .88rem; color: #535e6a; }
-dd { font-size: 1.45rem; color: #691c32; margin: 0; font-weight: 700; }
 .tabla-scroll { overflow: auto; max-height: 24rem; margin-bottom: 1.25rem; }
 table { width: 100%; }
 td, th { padding: .75rem; text-align: right; white-space: nowrap; border-bottom: 1px solid #dfe4ec; }
@@ -38,3 +34,12 @@ thead th { background: #f6f4f2; position: sticky; top: 0; }
 progress { display: block; width: 100%; margin: 1rem 0; accent-color: #22594d; }
 .progreso { color: #691c32; margin: 1rem 0 0; font-weight: 600; }
 aside { border-top: 1px solid #dfe4ec; margin-top: 1.5rem; padding-top: 1.5rem; }
+.totales, .filtros { display: grid; grid-template-columns: repeat(auto-fit,minmax(145px,1fr)); gap: .75rem; margin: 1rem 0; align-items: end; }
+.totales button { height: 100%; display:block; text-align:left; background:#f5f6f8; padding:.85rem; border:1px solid transparent; border-radius:6px; color:#535e6a; font-size:.88rem; white-space:normal; }
+.totales button strong { display:block; font-size:1.45rem; color:#691c32; margin-top:.35rem; }
+.totales button:is(:hover,[aria-pressed=true]):enabled { background:#fcf5f7; border-color:#691c32; cursor:pointer; }
+.filtros label { display:grid; gap:.35rem; }
+.detalle :is(th,td) { white-space:normal; text-align:left; vertical-align:top; overflow-wrap:anywhere; }
+.detalle table { min-width:960px; }
+.detalle th:nth-last-child(-n+2) { width:23%; }
+.acciones { margin:1rem 0; align-items:center; }
