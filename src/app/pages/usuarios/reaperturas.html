@@ -1,7 +1,7 @@
 <h1>Administración de cargas</h1>
 @if (historico()?.habilitada) {
     <nav class="secciones" aria-label="Administración de cargas">
-        <button type="button" [attr.aria-pressed]="!verHistorico()" (click)="verHistorico() && volver()">
+        <button type="button" [attr.aria-pressed]="!verHistorico()" (click)="verHistorico() && puedeSalir() && volver()">
             <i class="fa-solid fa-lock-open" aria-hidden="true"></i> Reaperturas y permisos
         </button>
         <button type="button" [attr.aria-pressed]="verHistorico()" [disabled]="guardandoHistorico()" (click)="verHistorico.set(true)">

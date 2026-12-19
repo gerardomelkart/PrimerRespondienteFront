@@ -1,7 +1,7 @@
 import { AvisoFiscalia } from './aviso-fiscalia';
 import { NgClass } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
-import { Component, ElementRef, HostListener, inject, signal } from '@angular/core';
+import { Component, viewChild, ElementRef, HostListener, inject, signal } from '@angular/core';
 import { finalize } from 'rxjs';
 import { FormsModule } from '@angular/forms';
 import { AccesoUsuario, Usuario } from '../core/models/modelos';
@@ -137,12 +137,15 @@ export class MainLayout
         return `${acceso.rol.replaceAll('_', ' ')} · ${acceso.institucion || 'Todas las instituciones'} · ${acceso.ambito === 'NACIONAL' ? 'Nacional' : 'Entidad ' + acceso.entidad}`;
     }
 
+    private readonly administracion = viewChild(ReaperturasPage);
+
     cambiarAcceso(id: number)
     {
         if(this.cambiandoAcceso() || id === this.usuario.idAcceso)
         {
             return;
         }
+        if(this.administracion()?.puedeSalir() === false) return;
         this.cambiandoAcceso.set(true);
         this.errorAcceso.set('');
         this.session.cambiarAcceso(id).subscribe({
@@ -222,6 +225,7 @@ export class MainLayout
         {
             return;
         }
+        if(pagina !== this.pagina && !this.cambiandoAcceso() && this.administracion()?.puedeSalir() === false) return;
         if(pagina === 'reportes-excel') this.reportes.forEach(reporte => this.cargarFiltros(reporte));
         this.pagina = pagina;
         this.menuAbierto = false;

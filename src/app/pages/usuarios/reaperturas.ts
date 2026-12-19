@@ -1,4 +1,4 @@
-import { Component, inject, signal, OnDestroy } from '@angular/core';
+import { Component, viewChild, inject, signal, OnDestroy } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
@@ -51,6 +51,12 @@ export class ReaperturasPage implements OnDestroy {
                 this.consultarHistorico();
             }
         });
+    }
+
+    private readonly carga = viewChild(HistoricoPage);
+
+    puedeSalir() {
+        return this.carga()?.puedeSalir() ?? true;
     }
 
     volver(){

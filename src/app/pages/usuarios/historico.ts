@@ -1,4 +1,5 @@
-import { Component, DestroyRef, inject, output, signal } from '@angular/core';
+import { Component, HostListener, DestroyRef, inject, output, signal } from '@angular/core';
+import { SessionService } from '../../core/services/session.service';
 import { DecimalPipe } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -90,8 +91,54 @@ export class HistoricoPage {
             });
     }
 
+    private readonly session = inject(SessionService);
+    private readonly token = this.session.sesion()?.token;
+    private confirmando = false;
+
+    private previo() {
+        const t = this.estado()?.trabajo;
+        return t?.estado === 'PREVIO' && !this.confirmando ? t : null;
+    }
+
+    puedeSalir() {
+        return !this.previo() || window.confirm('Si sales, se descartará el histórico sin confirmar y tendrás que validar el archivo de nuevo. ¿Deseas salir?');
+    }
+
+    @HostListener('window:beforeunload', ['$event'])
+    avisar(evento: BeforeUnloadEvent) {
+        if (this.previo()) evento.preventDefault();
+    }
+
+    @HostListener('window:pagehide')
+    liberar() {
+        const t = this.previo();
+        if (!t || !this.token) return;
+        // La sesión puede haberse cerrado antes de destruir la vista.
+        void fetch('api/historico/' + t.id + '/descartar', {
+            method: 'POST', keepalive: true, headers: { Authorization: 'Bearer ' + this.token }
+        }).catch(() => { /* La API libera los previos abandonados por inactividad. */ });
+    }
+
+    private mantener() {
+        const t = this.previo();
+        if (!t || !this.session.sesionActiva()) return;
+        this.http.post('api/historico/' + t.id + '/mantener', {}).pipe(takeUntilDestroyed(this.destroy))
+            .subscribe({ error: e => {
+                if (e.status === 404 && this.previo()?.id === t.id) {
+                    this.error.set('El previo ya no está disponible. Vuelve a validar el archivo.');
+                    this.consultar();
+                }
+                if (e.status === 403) this.desactivada.emit();
+            }});
+    }
+
     constructor() {
-        this.destroy.onDestroy(() => window.clearTimeout(this.espera));
+        const renovar = window.setInterval(() => this.mantener(), 120000);
+        this.destroy.onDestroy(() => {
+            window.clearTimeout(this.espera);
+            window.clearInterval(renovar);
+            this.liberar();
+        });
         this.consultar();
     }
 
@@ -102,6 +149,7 @@ export class HistoricoPage {
                 if (!r.habilitada) { this.desactivada.emit(); return; }
                 if (this.estado()?.trabajo?.id !== r.trabajo?.id) this.acepta.set(false);
                 this.estado.set(r);
+                this.confirmando = false;
                 if (r.trabajo?.estado === 'PREVIO') {
                     const grupos = r.trabajo.grupos ?? [];
                     this.corporaciones = [...new Set(grupos.map(g => g.corporacion ?? 'Por identificar'))].sort();
@@ -149,7 +197,8 @@ export class HistoricoPage {
     }
 
     confirmar(t: Trabajo) {
-        if (!this.acepta() || t.estado !== 'PREVIO') return;
+        if (this.accion() || !this.acepta() || t.estado !== 'PREVIO') return;
+        this.confirmando = true;
         this.ejecutar(t.id + '/confirmar', { acepta: true }, 'Guardando el histórico…');
     }
 

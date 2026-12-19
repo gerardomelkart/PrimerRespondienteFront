@@ -27,7 +27,7 @@
                 @if (t.estado === 'CONFIRMADO') {
                     <p class="exito" role="status"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Histórico confirmado. {{ r.localizados + r.pendientesRnd === 1 ? 'Se integró 1 registro.' : 'Registros integrados · ' + ((r.localizados + r.pendientesRnd) | number) }}</p>
                 } @else {
-                    <p class="aviso">Vista previa sin confirmar. Revisa el cruce antes de guardar. Este previo caduca en una hora.</p>
+                    <p class="aviso">Vista previa sin confirmar. Revisa el cruce antes de guardar. Si sales de esta sección sin confirmar, se descartará la carga.</p>
                 }
                 <div class="totales">
                     @for (n of [r.total,r.localizados,r.pendientesRnd,r.incompletos,r.duplicados,r.excluidos]; track $index) {
