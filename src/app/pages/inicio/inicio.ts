@@ -24,5 +24,5 @@ export class InicioPage
             && (usuario.ambito === 'NACIONAL' || (usuario.ambito === 'ESTATAL' && !!usuario.entidad)));
     }
 
-    readonly ir = output<'carga' | 'pendientes-rnd' | 'fiscalias' | 'reporte-primer-respondiente' | 'reporte-completo' | 'usuarios'>();
+    readonly ir = output<'reportes-excel' | 'historial-pr' | 'historial-fiscalia' | 'reaperturas' | 'carga' | 'pendientes-rnd' | 'fiscalias' | 'reporte-primer-respondiente' | 'reporte-completo' | 'usuarios'>();
 }

@@ -37,10 +37,16 @@
             <button type="button" class="acceso-tarjeta" (click)="ir.emit('fiscalias')">
                 <span class="acceso-icono"><i class="fa-solid fa-file-excel" aria-hidden="true"></i></span>
                 <strong>{{ esSuper ? 'Carga Fiscalía' : 'Carga de información' }}</strong>
-                <span>Descarga la plantilla y entrega el seguimiento ministerial de la quincena.</span>
+                <span>Descarga la plantilla acumulada y completa los registros pendientes de Fiscalía.</span>
                 <span class="acceso-enlace">Ir a carga <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
             </button>
         }
+            <button type="button" class="acceso-tarjeta" (click)="ir.emit('reportes-excel')">
+                <span class="acceso-icono"><i class="fa-solid fa-file-arrow-down" aria-hidden="true"></i></span>
+                <strong>Reportes Excel</strong>
+                <span>Selecciona el reporte y los filtros para descargar la información disponible.</span>
+                <span class="acceso-enlace">Ver reportes <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
+            </button>
         @if(session.permiteInforme('PRIMER_RESPONDIENTE'))
         {
             <button type="button" class="acceso-tarjeta" (click)="ir.emit('reporte-primer-respondiente')">
@@ -48,13 +54,11 @@
                 <strong>Reporte Primer Respondiente</strong><span>Accede al espacio de consulta de información de Primer Respondiente.</span>
                 <span class="acceso-enlace">Ver informes <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
             </button>
-        }
-        @if(session.sesion()!.usuario.rol === 'SUPER_USUARIO')
-        {
-            <button type="button" class="acceso-tarjeta" (click)="ir.emit('usuarios')">
-                <span class="acceso-icono"><i class="fa-solid fa-users-gear" aria-hidden="true"></i></span>
-                <strong>Administrar usuarios</strong><span>Gestiona las cuentas y sus accesos por institución y ámbito de trabajo.</span>
-                <span class="acceso-enlace">Gestionar accesos <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
+            <button type="button" class="acceso-tarjeta" (click)="ir.emit('historial-pr')">
+                <span class="acceso-icono"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i></span>
+                <strong>Historial de cargas de Primer Respondiente</strong>
+                <span>Consulta las entregas por quincena y descarga sus acuses.</span>
+                <span class="acceso-enlace">Ver historial <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
             </button>
         }
         @if(session.permiteInforme('FISCALIA'))
@@ -63,6 +67,26 @@
                 <span class="acceso-icono"><i class="fa-solid fa-file-lines" aria-hidden="true"></i></span>
                 <strong>Reporte completo</strong><span>Accede al espacio de seguimiento ministerial según el alcance de tu cuenta.</span>
                 <span class="acceso-enlace">Ir al reporte <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
+            </button>
+            <button type="button" class="acceso-tarjeta" (click)="ir.emit('historial-fiscalia')">
+                <span class="acceso-icono"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i></span>
+                <strong>Historial de cargas de Fiscalía</strong>
+                <span>Revisa las entregas de seguimiento ministerial y consulta sus acuses.</span>
+                <span class="acceso-enlace">Ver historial <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
+            </button>
+        }
+        @if(esSuper)
+        {
+            <button type="button" class="acceso-tarjeta" (click)="ir.emit('reaperturas')">
+                <span class="acceso-icono"><i class="fa-solid fa-sliders" aria-hidden="true"></i></span>
+                <strong>Administración de cargas</strong>
+                <span>Gestiona reaperturas, permisos de actualización y la carga histórica.</span>
+                <span class="acceso-enlace">Administrar cargas <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
+            </button>
+            <button type="button" class="acceso-tarjeta" (click)="ir.emit('usuarios')">
+                <span class="acceso-icono"><i class="fa-solid fa-users-gear" aria-hidden="true"></i></span>
+                <strong>Administrar usuarios</strong><span>Gestiona las cuentas y sus accesos por institución y ámbito de trabajo.</span>
+                <span class="acceso-enlace">Gestionar accesos <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
             </button>
         }
     </div>
