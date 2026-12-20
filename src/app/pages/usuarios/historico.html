@@ -38,7 +38,7 @@
                 <p><strong>{{ t.nuevas | number }}</strong> {{ t.nuevas === 1 ? 'entrega nueva' : 'entregas nuevas' }} · <strong>{{ t.ampliaciones | number }}</strong> {{ t.ampliaciones === 1 ? 'entrega' : 'entregas' }} con registros adicionales</p>
                 <div class="tabla-scroll">
                     <table>
-                        <thead><tr><th>Corporación</th><th>Año</th><th>Filas</th><th>Localizadas</th><th>Pendientes RND</th><th>No localizados</th><th>Duplicadas</th><th>Faltas administrativas</th></tr></thead>
+                        <thead><tr><th>Corporación</th><th>Año</th><th>Filas</th><th>Localizadas</th><th>Pendientes RND</th><th>Datos insuficientes</th><th>Duplicadas</th><th>Faltas administrativas</th></tr></thead>
                         <tbody>
                             @for (g of t.grupos; track $index) {
                                 <tr>
@@ -51,7 +51,7 @@
                         </tbody>
                     </table>
                 </div>
-                <p>Solo las filas localizadas se envían a Fiscalía. Las pendientes se revisan en <strong>Pendientes RND</strong>. En <strong>No localizados</strong> quedan los registros que requieren datos para integrarse, incluso si su folio aparece en RND. Las duplicadas y las faltas administrativas se excluyen de las entregas.</p>
+                <p>Solo las filas localizadas se envían a Fiscalía. Las pendientes se revisan en <strong>Pendientes RND</strong>. En <strong>Datos insuficientes</strong> quedan los registros que requieren datos para integrarse, incluso si su folio aparece en RND. Las duplicadas y las faltas administrativas se excluyen de las entregas.</p>
                 @if (t.estado === 'PREVIO') {
                     <h3>Detalle por fila</h3>
                     <div class="filtros">
@@ -96,7 +96,7 @@
                     <p>Las descargas incluyen todas las filas de cada categoría, sin aplicar filtros. Puedes preparar las correcciones ahora. Confirma este histórico antes de subirlas y conserva las referencias. Si descartas el previo, descarta también su plantilla.</p>
                     <div class="acciones">
                         <button class="secundario" [disabled]="!!accion()" (click)="descargar(t,'advertencias')">Descargar advertencias en Excel</button>
-                        <button class="secundario" [disabled]="!!accion() || !r.incompletos" (click)="descargar(t,'incompletas')">Descargar registros no localizados</button>
+                        <button class="secundario" [disabled]="!!accion() || !r.incompletos" (click)="descargar(t,'incompletas')">Descargar registros con datos insuficientes</button>
                     </div>
                     <label class="aceptar">
                         <input type="checkbox" [checked]="acepta()" (change)="acepta.set($any($event.target).checked)" [disabled]="!!accion()">
@@ -126,7 +126,7 @@
         }
         @if (e.pendientes && (!e.trabajo || e.trabajo.estado === 'CONFIRMADO')) {
             <aside>
-                <h3>Registros no localizados ({{ e.pendientes | number }})</h3>
+                <h3>Registros con datos insuficientes ({{ e.pendientes | number }})</h3>
                 <p>Descarga las filas incompletas, corrige los datos y vuelve a cargar el Excel aquí. Conserva la referencia de cada fila.</p>
                 <button type="button" class="secundario" [disabled]="!!accion()" (click)="descargar()">Descargar correcciones</button>
             </aside>

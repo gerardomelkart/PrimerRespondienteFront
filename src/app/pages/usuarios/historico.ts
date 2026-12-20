@@ -66,7 +66,7 @@ export class HistoricoPage {
     readonly acepta = signal(false);
     readonly archivo = signal<File | null>(null);
 
-    readonly categorias = ['Filas del archivo', 'Localizadas en RND', 'Pendientes RND', 'No localizados', 'Duplicadas', 'Faltas administrativas'];
+    readonly categorias = ['Filas del archivo', 'Localizadas en RND', 'Pendientes RND', 'Datos insuficientes', 'Duplicadas', 'Faltas administrativas'];
     readonly filtro = signal('Advertencias');
     readonly detalle = signal<Detalle | null>(null);
     readonly esperando = signal(false);
@@ -231,7 +231,7 @@ export class HistoricoPage {
                     const enlace = document.createElement('a');
                     enlace.href = url;
                     enlace.download = !t ? 'Correcciones_historico.xlsx' : tipo === 'advertencias'
-                        ? 'Advertencias_historico.xlsx' : tipo === 'incompletas' ? 'No_localizados.xlsx' : 'PREVIO_Historico_RND.xlsx';
+                        ? 'Advertencias_historico.xlsx' : tipo === 'incompletas' ? 'Datos_insuficientes.xlsx' : 'PREVIO_Historico_RND.xlsx';
                     enlace.click();
                     window.setTimeout(() => URL.revokeObjectURL(url), 10000);
                 },
