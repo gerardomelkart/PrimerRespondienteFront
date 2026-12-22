@@ -93,7 +93,7 @@
                             </table>
                         </div>
                     }
-                    <p>Las descargas incluyen todas las filas de cada categoría, sin aplicar filtros. Puedes preparar las correcciones ahora. Confirma este histórico antes de subirlas y conserva las referencias. Si descartas el previo, descarta también su plantilla.</p>
+                    <p>Las descargas incluyen todas las filas de cada categoría, sin aplicar filtros. Puedes preparar las correcciones ahora. Confirma este histórico antes de subirlas y conserva la columna «Carga y fila de origen». Si descartas el previo, descarta también su plantilla.</p>
                     <div class="acciones">
                         <button class="secundario" [disabled]="!!accion()" (click)="descargar(t,'advertencias')">Descargar advertencias en Excel</button>
                         <button class="secundario" [disabled]="!!accion() || !r.incompletos" (click)="descargar(t,'incompletas')">Descargar registros con datos insuficientes</button>
@@ -127,7 +127,7 @@
         @if (e.pendientes && (!e.trabajo || e.trabajo.estado === 'CONFIRMADO')) {
             <aside>
                 <h3>Registros con datos insuficientes ({{ e.pendientes | number }})</h3>
-                <p>Descarga las filas incompletas, corrige los datos y vuelve a cargar el Excel aquí. Conserva la referencia de cada fila.</p>
+                <p>Descarga las filas incompletas, corrige los datos y vuelve a cargar el Excel aquí. Conserva la columna «Carga y fila de origen» para identificar cada corrección.</p>
                 <button type="button" class="secundario" [disabled]="!!accion()" (click)="descargar()">Descargar correcciones</button>
             </aside>
         }

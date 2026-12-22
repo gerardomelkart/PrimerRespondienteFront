@@ -119,7 +119,7 @@
                     }</tr></thead><tbody>
                 @for(incidencia of incidenciasPagina; track $index)
                 {
-                    <tr><td><span class="tipo-incidencia" [class.es-error]="incidencia.tipo === 'Error'">{{ incidencia.tipo }}</span></td><td>{{ incidencia.fila ?? 'General' }}</td><td>{{ incidencia.campo || '—' }}</td><td class="valor-original">{{ incidencia.valor == null ? '—' : incidencia.valor === '' ? '(vacío)' : incidencia.valor }}</td><td>{{ incidencia.mensaje }}</td><td class="detalle-cruce">{{ incidencia.cruce || '—' }}</td></tr>
+                    <tr><td><span class="tipo-incidencia" [class.es-error]="incidencia.tipo === 'Error'">{{ incidencia.tipo }}</span></td><td>{{ incidencia.fila ?? 'General' }}</td><td>{{ (incidencia.campo || '').replaceAll('_', ' ') || '—' }}</td><td class="valor-original">{{ incidencia.valor == null ? '—' : incidencia.valor === '' ? '(vacío)' : incidencia.valor }}</td><td>{{ incidencia.mensaje }}</td><td class="detalle-cruce">{{ incidencia.cruce || '—' }}</td></tr>
                 }
             </tbody></table></div>
             <nav class="paginacion-resultados" aria-label="Páginas del resultado de validación">

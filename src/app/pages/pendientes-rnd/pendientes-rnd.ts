@@ -81,7 +81,7 @@ interface ResultadoPendientes extends DetalleCruceRnd {
                     <div>
                         <h2 id="titulo-resultado">Resultado de la búsqueda</h2>
                         <p>{{ cruce.localizados | number }} localizados · {{ cruce.pendientes | number }} pendientes · {{ observaciones().length | number }} advertencias</p>
-                        @if(cruce.tabla) { <p class="muted">Fuente consultada: {{ cruce.tabla }}</p> }
+                        @if(cruce.tabla) { <p class="muted">Corte del RND del {{ cruce.tabla }}</p> }
                     </div>
                     <button type="button" class="secundario" (click)="abrirAcuse()">
                         <i class="fa-solid fa-file-pdf" aria-hidden="true"></i> Ver acuse previo
@@ -238,7 +238,7 @@ export class PendientesRndPage {
         const localizadas = new Set(r?.referenciasLocalizadasConOtraFecha);
         return (r?.referenciasConOtraFecha ?? []).map(referencia => ({
             referencia, tipo: 'Advertencia', mensaje: localizadas.has(referencia)
-                ? 'Localizado por nombre con otra fecha.' : 'Coincidencia en RND_FA con otra fecha. El registro sigue pendiente.'
+                ? 'Localizado por nombre con otra fecha.' : 'Coincidencia en faltas administrativas con otra fecha. El registro sigue pendiente.'
         }));
     });
     readonly acuse = signal<SafeResourceUrl | null>(null);
