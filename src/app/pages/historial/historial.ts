@@ -56,8 +56,13 @@ export class HistorialPage implements OnInit, OnDestroy {
     });
     readonly paginas = computed(() => Math.max(1, Math.ceil(this.filtradas().length / this.tamano())));
     readonly visibles = computed(() => this.filtradas().slice(this.pagina()*this.tamano(), (this.pagina()+1)*this.tamano()));
-    readonly columnas = computed<[keyof Entrega, string][]>(() => [['fecha','Fecha de entrega'],['usuario','Usuario'],['alcance','Entidad o institución'],
-        ['inicio',this.fiscalia() ? 'Rango de origen' : 'Periodo'],['folio','Folio'],['registros','Registros']]);
+    readonly columnas = computed(() => {
+        const columnas: [keyof Entrega, string][] = [['fecha','Fecha de entrega'],['usuario','Usuario'],
+            ['alcance',this.fiscalia() ? 'Fiscalía y entidades' : 'Entidad o institución']];
+        if (!this.fiscalia()) columnas.push(['inicio','Periodo']);
+        columnas.push(['folio','Folio'],['registros','Registros']);
+        return columnas;
+    });
     readonly estado = signal('Consultando cargas…');
     readonly pdf = signal<SafeResourceUrl|null>(null);
     readonly mensajePdf = signal('');

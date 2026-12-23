@@ -109,7 +109,7 @@ export class UsuariosPage
     descripcion(acceso: AccesoUsuario)
     {
         const institucion = this.catalogos().instituciones.find(i => i.codigo === acceso.institucion)?.nombre ?? 'Todas las instituciones';
-        const alcance = acceso.ambito === 'NACIONAL' ? 'Nacional' : this.catalogos().entidades.find(e => e.id === acceso.entidad)?.nombre ?? 'Entidad sin catálogo';
+        const alcance = acceso.ambito === 'NACIONAL' ? (acceso.rol === 'FISCALIA' || acceso.moduloConsulta === 'FISCALIA' ? 'Federal · FGR' : 'Nacional') : this.catalogos().entidades.find(e => e.id === acceso.entidad)?.nombre ?? 'Entidad sin catálogo';
         if(acceso.rol === 'CONSULTA')
         {
             const modulo = acceso.moduloConsulta === 'AMBOS' ? 'Ambos módulos' : this.nombrePerfil(acceso.moduloConsulta ?? '');

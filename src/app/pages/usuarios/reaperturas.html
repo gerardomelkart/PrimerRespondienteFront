@@ -1,16 +1,21 @@
 <h1>Administración de cargas</h1>
 @if (historico()?.habilitada) {
     <nav class="secciones" aria-label="Administración de cargas">
-        <button type="button" [attr.aria-pressed]="!verHistorico()" (click)="verHistorico() && puedeSalir() && volver()">
+        <button type="button" [attr.aria-pressed]="seccion() === 'permisos'" (click)="abrir('permisos')">
             <i class="fa-solid fa-lock-open" aria-hidden="true"></i> Reaperturas y permisos
         </button>
-        <button type="button" [attr.aria-pressed]="verHistorico()" [disabled]="guardandoHistorico()" (click)="verHistorico.set(true)">
-            <i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> Carga histórica
+        <button type="button" [attr.aria-pressed]="seccion() === 'primer'" [disabled]="guardandoHistorico()" (click)="abrir('primer')">
+            <i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> Histórico de Primer Respondiente
+        </button>
+        <button type="button" [attr.aria-pressed]="seccion() === 'fiscalias'" [disabled]="guardandoHistorico()" (click)="abrir('fiscalias')">
+            <i class="fa-solid fa-building-columns" aria-hidden="true"></i> Histórico de Fiscalías
         </button>
     </nav>
 }
-@if (verHistorico() && historico()?.habilitada) {
+@if (seccion() === 'primer' && historico()?.habilitada) {
     <app-historico (desactivada)="volver()" />
+} @else if (seccion() === 'fiscalias' && historico()?.habilitada) {
+    <app-historico-fiscalia [maximoBytes]="historico()?.maximoBytes ?? 0" />
 } @else {
 
 <section class="tarjeta fiscalia" aria-labelledby="titulo-fiscalia">
@@ -31,11 +36,23 @@
     @if(errorBandera() && actualizaciones() !== null) { <p class="error-bandera" role="alert">{{ errorBandera() }}</p> }
 </section>
 
+<section class="tarjeta fiscalia" aria-labelledby="titulo-autoridad">
+    <span class="icono-fiscalia" aria-hidden="true"><i class="fa-solid fa-rotate" aria-hidden="true"></i></span>
+    <div class="fiscalia-texto">
+        <h2 id="titulo-autoridad">Cambios de autoridad en RND</h2>
+        <p>Si cambió la fiscalía de una detención, agrega el nuevo seguimiento y conserva el anterior.</p>
+        @if (resultadoDestinos()) { <p role="status">{{ resultadoDestinos() }}</p> }
+    </div>
+    <button type="button" class="secundario revisar-autoridad" (click)="actualizarDestinos()" [disabled]="actualizandoDestinos()">
+        {{ actualizandoDestinos() ? 'Consultando…' : 'Revisar cambios en RND' }}
+    </button>
+</section>
+
 <section class="tarjeta fiscalia" aria-labelledby="titulo-historico">
     <span class="icono-fiscalia" aria-hidden="true"><i class="fa-solid fa-clock-rotate-left"></i></span>
     <div class="fiscalia-texto">
         <h2 id="titulo-historico">Carga histórica</h2>
-        <p>Habilita la pestaña para importar detenciones de varias corporaciones y quincenas. Solo para superusuarios.</p>
+        <p>Habilita las cargas históricas de Primer Respondiente y Fiscalías. Solo para superusuarios.</p>
     </div>
     <div class="control-fiscalia">
         @if (historico(); as c) {

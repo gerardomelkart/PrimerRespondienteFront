@@ -3,12 +3,13 @@ import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
 import { HistoricoPage, ConfiguracionHistorica } from './historico';
+import { HistoricoFiscaliaPage } from './historico-fiscalia';
 import { Subscription } from 'rxjs';
 interface Catalogos { anios:number[]; entidades:{id:number;nombre:string}[]; corporaciones:{codigo:string;nombre:string}[]; }
 interface Entrega { modulo:string; folio:string; alcance:string; inicio:string; fin:string; reabierta:boolean; }
 @Component({
     selector: 'app-reaperturas',
-    imports: [DatePipe, FormsModule, HistoricoPage],
+    imports: [DatePipe, FormsModule, HistoricoPage, HistoricoFiscaliaPage],
     templateUrl: './reaperturas.html',
     styleUrl: './reaperturas.css'
 })
@@ -22,10 +23,37 @@ export class ReaperturasPage implements OnDestroy {
     readonly meses=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
     readonly columnas=[{clave:'modulo',nombre:'Módulo'},{clave:'inicio',nombre:'Periodo'},{clave:'alcance',nombre:'Alcance'},{clave:'folio',nombre:'Folio vigente'},{clave:'reabierta',nombre:'Acción'}];
     readonly historico = signal<ConfiguracionHistorica | null>(null);
-    readonly verHistorico = signal(false);
+    readonly seccion = signal<'permisos' | 'primer' | 'fiscalias'>('permisos');
+    private readonly cargaFiscalia = viewChild(HistoricoFiscaliaPage);
+
+    abrir(destino: 'permisos' | 'primer' | 'fiscalias') {
+        if (destino === this.seccion() || !this.puedeSalir()) return;
+        if (destino === 'permisos') this.volver();
+        else this.seccion.set(destino);
+    }
     readonly errorHistorico = signal('');
     readonly guardandoHistorico = signal(false);
     private permiso?: Subscription;
+    private destinos?: Subscription;
+    readonly actualizandoDestinos = signal(false);
+    readonly resultadoDestinos = signal('');
+
+    actualizarDestinos() {
+        if (this.actualizandoDestinos() || !window.confirm('Se agregarán los seguimientos que correspondan según la autoridad más reciente del RND. Se conservarán los anteriores. ¿Deseas continuar?')) return;
+        this.actualizandoDestinos.set(true);
+        this.resultadoDestinos.set('');
+        this.destinos = this.http.post<{estatales:number; federales:number; enRevision:number}>('api/reaperturas/fiscalia/actualizar-destinos', {}).subscribe({
+            next: r => {
+                this.actualizandoDestinos.set(false);
+                this.resultadoDestinos.set('Nuevos seguimientos estatales · ' + r.estatales + ' · Federales · ' + r.federales +
+                    (r.enRevision ? ' · Autoridad sin identificar · ' + r.enRevision : ''));
+            },
+            error: () => {
+                this.actualizandoDestinos.set(false);
+                this.resultadoDestinos.set('No fue posible revisar las autoridades en RND. Inténtalo nuevamente.');
+            }
+        });
+    }
 
     consultarHistorico(){
         this.permiso?.unsubscribe();
@@ -38,13 +66,13 @@ export class ReaperturasPage implements OnDestroy {
     cambiarHistorico(){
         const c = this.historico();
         if (!c || this.guardandoHistorico()) return;
-        if (c.habilitada && !window.confirm('Se ocultará la pestaña y se descartarán los previos sin confirmar. ¿Deseas continuar?')) return;
+        if (c.habilitada && !window.confirm('Se ocultarán las pestañas y se descartarán los previos sin confirmar. ¿Deseas continuar?')) return;
         this.guardandoHistorico.set(true);
         this.errorHistorico.set('');
         this.permiso = this.http.put<ConfiguracionHistorica>('api/historico/habilitacion', {
             habilitada: !c.habilitada, version: c.version
         }).subscribe({
-            next: r => { this.historico.set(r); this.guardandoHistorico.set(false); },
+            next: r => { this.historico.set({...this.historico(), ...r}); this.guardandoHistorico.set(false); },
             error: e => {
                 this.errorHistorico.set(e.error?.mensaje || 'No se pudo guardar el permiso.');
                 this.guardandoHistorico.set(false);
@@ -56,11 +84,11 @@ export class ReaperturasPage implements OnDestroy {
     private readonly carga = viewChild(HistoricoPage);
 
     puedeSalir() {
-        return this.carga()?.puedeSalir() ?? true;
+        return this.carga()?.puedeSalir() ?? this.cargaFiscalia()?.puedeSalir() ?? true;
     }
 
     volver(){
-        this.verHistorico.set(false);
+        this.seccion.set('permisos');
         this.consultarHistorico();
         this.cargar();
     }
@@ -74,7 +102,7 @@ export class ReaperturasPage implements OnDestroy {
         });
         this.cargar();
     }
-    ngOnDestroy(){this.permiso?.unsubscribe();this.consulta?.unsubscribe();this.opciones?.unsubscribe();this.bandera?.unsubscribe();}
+    ngOnDestroy(){this.permiso?.unsubscribe();this.consulta?.unsubscribe();this.opciones?.unsubscribe();this.bandera?.unsubscribe();this.destinos?.unsubscribe();}
     get paginas(){return Math.max(1,Math.ceil(this.total()/this.tamano));}
     limpiar(){this.anio=this.mes=this.quincena=this.entidad=this.corporacion='';this.filtrar();}
     ordenar(campo:string){this.descendente=this.orden===campo && !this.descendente;this.orden=campo;this.filtrar();}

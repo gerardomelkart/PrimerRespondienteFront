@@ -166,7 +166,7 @@
                             }
                             @if(acceso.rol && (acceso.rol !== 'CONSULTA' || acceso.moduloConsulta))
                             {
-                            <div><label [for]="'ambito' + i">Alcance *</label><select [id]="'ambito' + i" [name]="'ambito' + i" [(ngModel)]="acceso.ambito" required [disabled]="acceso.rol === 'SUPER_USUARIO'" (ngModelChange)="acceso.entidad = null"><option value="">Seleccione un alcance</option>@for(opcion of ambitos(acceso); track opcion.codigo) { <option [value]="opcion.codigo">{{ acceso.moduloConsulta === 'FISCALIA' ? (opcion.requiereEntidad ? 'Local' : 'Federal · Nacional') : opcion.nombre }}</option> }</select></div>
+                            <div><label [for]="'ambito' + i">Alcance *</label><select [id]="'ambito' + i" [name]="'ambito' + i" [(ngModel)]="acceso.ambito" required [disabled]="acceso.rol === 'SUPER_USUARIO'" (ngModelChange)="acceso.entidad = null"><option value="">Seleccione un alcance</option>@for(opcion of ambitos(acceso); track opcion.codigo) { <option [value]="opcion.codigo">{{ acceso.rol === 'FISCALIA' || acceso.moduloConsulta === 'FISCALIA' ? (opcion.requiereEntidad ? 'Local' : 'Federal · Nacional') : opcion.nombre }}</option> }</select></div>
                             @if(acceso.ambito === 'ESTATAL')
                             {
                                 <div><label [for]="'entidad' + i">Entidad *</label><select [id]="'entidad' + i" [name]="'entidad' + i" [(ngModel)]="acceso.entidad" required><option [ngValue]="null">Seleccione una entidad</option>@for(entidad of catalogos().entidades; track entidad.id) { <option [ngValue]="entidad.id">{{ entidad.nombre }}</option> }</select></div>

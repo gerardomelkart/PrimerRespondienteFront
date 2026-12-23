@@ -89,13 +89,14 @@ dialog header h2 { color: inherit; }
 .confirmacion .acciones { display: flex; gap: .75rem; flex-wrap: wrap; justify-content: flex-end; }
 @media (max-width: 620px) {
     .fiscalia { grid-template-columns: auto minmax(0, 1fr); }
+    .revisar-autoridad { grid-column: 1 / -1; }
     .control-fiscalia { grid-column: 2; justify-content: space-between; }
 }
 @media (prefers-reduced-motion: reduce) {
     .interruptor, .interruptor span { transition: none; }
 }
 
-.secciones { display: flex; gap: .5rem; margin-bottom: 1.5rem; border-bottom: 1px solid #dfe4ec; }
+.secciones { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1.5rem; border-bottom: 1px solid #dfe4ec; }
 .secciones button {
     padding: .75rem 1rem;
     background: transparent;
@@ -106,3 +107,9 @@ dialog header h2 { color: inherit; }
 }
 .secciones button[aria-pressed='true'] { color: #691c32; border-color: currentColor; }
 .secciones i { margin-right: .35rem; }
+
+@media (max-width: 640px) {
+    .secciones { display: grid; gap: .25rem; }
+    .secciones button { text-align: left; }
+    .secciones button[aria-pressed="true"] { background: #fcf5f7; }
+}

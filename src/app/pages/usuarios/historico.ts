@@ -6,6 +6,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { finalize, Subscription } from 'rxjs';
 
 export interface ConfiguracionHistorica {
+    maximoBytes?: number;
     habilitada: boolean;
     version: number;
     limiteFilas: number;

@@ -2,7 +2,7 @@ import { Component, ElementRef, effect, viewChild, inject, signal, OnDestroy } f
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
 import { Subscription } from 'rxjs';
-interface Catalogos { periodos:{ inicio:string;fin:string;nombre:string }[]; entidades:{id:number;nombre:string}[]; corporaciones:{codigo:string;nombre:string}[]; nacional:boolean; }
+interface Catalogos { periodos:{ inicio:string;fin:string;nombre:string }[]; entidades:{id:number;nombre:string}[]; corporaciones:{codigo:string;nombre:string}[]; nacional:boolean; ambasFiscalias:boolean; }
 interface Reporte { columnas:string[]; filas:string[][]; }
 @Component({selector:'app-completo',imports:[FormsModule],styleUrl:'./informes.css',styles:[`
 .barra-superior {overflow-x:auto;overflow-y:hidden}
@@ -16,11 +16,12 @@ interface Reporte { columnas:string[]; filas:string[][]; }
 <label>Mes<select [(ngModel)]="mes" (ngModelChange)="consultar()"><option value="">Todos los meses</option>@for(m of meses;track m){<option [value]="m">{{nombresMes[+m-1]}}</option>}</select></label>
 <label>Quincena<select [(ngModel)]="quincena" (ngModelChange)="consultar()"><option value="">Ambas quincenas</option><option value="1">Primera quincena</option><option value="2">Segunda quincena</option></select></label>
 @if(catalogos()?.nacional){<label>Entidad de detención<select [(ngModel)]="entidad" (ngModelChange)="consultar()"><option value="">Todas las de mi acceso</option>@for(e of catalogos()?.entidades;track e.id){<option [value]="e.id">{{e.nombre}}</option>}</select></label>}
+@if(catalogos()?.ambasFiscalias){<label>Fiscalía<select [(ngModel)]="fiscalia" (ngModelChange)="consultar()"><option value="">Todas</option><option value="E">Estatal</option><option value="F">Federal · FGR</option></select></label>}
 <label>Corporación<select [(ngModel)]="corporacion" (ngModelChange)="consultar()"><option value="">Todas las de mi acceso</option>@for(c of catalogos()?.corporaciones;track c.codigo){<option [value]="c.codigo">{{c.nombre}}</option>}</select></label>
 <label>Buscar en el reporte<input [disabled]="!catalogos()" type="search" placeholder="Folio, nombre o texto" [(ngModel)]="texto" (ngModelChange)="buscar()"></label>
 <button class="secundario" [disabled]="!reporte()?.filas?.length" (click)="exportar()">Descargar Excel</button></div></section>
 @if(mensaje()){<p role="status">{{mensaje()}}</p>}
-@if(reporte();as r){<section class="tarjeta"><h2>Seguimiento ministerial</h2><p>{{r.filas.length}} filas @if(r.filas.length){· <button type="button" class="orden-columna" (click)="pie.focus();pie.scrollIntoView({block:'end'})">Ir al final de la tabla ↓</button>}</p>
+@if(reporte();as r){<section class="tarjeta"><h2>Seguimiento ministerial</h2><p class="muted">Cada fila identifica a la fiscalía que da seguimiento. Una detención puede tener una respuesta estatal y otra federal.</p><p>{{r.filas.length}} filas @if(r.filas.length){· <button type="button" class="orden-columna" (click)="pie.focus();pie.scrollIntoView({block:'end'})">Ir al final de la tabla ↓</button>}</p>
 <div #superior class="barra-superior" tabindex="0" role="region" aria-label="Desplazamiento horizontal del seguimiento ministerial"
     (scroll)="sincronizar(superior, contenedor)"><div></div></div>
 <div #contenedor class="tabla-informe" (scroll)="sincronizar(contenedor, superior)"><table #tabla><thead><tr>@for(c of r.columnas;track c;let i=$index){<th><button class="orden-columna" (click)="ordenar(i)">{{c}} {{orden===i?(desc?'▼':'▲'):'↕'}}</button></th>}</tr></thead><tbody>
@@ -59,7 +60,7 @@ export class CompletoPage implements OnDestroy {
 
     private http=inject(HttpClient); private peticion?:Subscription;
     catalogos=signal<Catalogos|null>(null); reporte=signal<Reporte|null>(null); mensaje=signal('');
-    anio='';mes='';quincena='';entidad='';pagina=0;tamano=20;orden=-1;desc=false;
+    anio='';mes='';quincena='';entidad='';fiscalia='';pagina=0;tamano=20;orden=-1;desc=false;
     get paginas(){return Math.max(1,Math.ceil((this.reporte()?.filas.length ?? 0)/this.tamano));}
     get finPagina(){return Math.min((this.pagina+1)*this.tamano,this.reporte()?.filas.length ?? 0);}
     get anios(){return [...new Set(this.catalogos()?.periodos.map(p=>p.inicio.slice(0,4)))];}
@@ -76,7 +77,7 @@ export class CompletoPage implements OnDestroy {
         this.reporte.set(null);
         this.espera=setTimeout(()=>this.consultar(),300);
     }
-    private params(){const p:Record<string,string>={anio:this.anio};if(this.mes)p['mes']=this.mes;if(this.quincena)p['quincena']=this.quincena;if(this.entidad)p['entidad']=this.entidad;if(this.corporacion)p['corporacion']=this.corporacion;if(this.texto.trim())p['texto']=this.texto.trim();return p;}
+    private params(){const p:Record<string,string>={anio:this.anio};if(this.fiscalia)p['fiscalia']=this.fiscalia;if(this.mes)p['mes']=this.mes;if(this.quincena)p['quincena']=this.quincena;if(this.entidad)p['entidad']=this.entidad;if(this.corporacion)p['corporacion']=this.corporacion;if(this.texto.trim())p['texto']=this.texto.trim();return p;}
     consultar(){clearTimeout(this.espera);this.peticion?.unsubscribe();this.reporte.set(null);this.pagina=0;this.orden=-1;
         if(!this.anio){this.mensaje.set('Sin entregas confirmadas para su acceso.');return;}
         this.mensaje.set('Consultando…');this.peticion=this.http.get<Reporte>('api/informes/completo',{params:this.params()}).subscribe({next:r=>{this.reporte.set(r);this.mensaje.set('');},error:()=>this.mensaje.set('No fue posible consultar el reporte.')});}

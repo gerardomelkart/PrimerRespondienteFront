@@ -7,9 +7,9 @@ import { FormsModule } from '@angular/forms';
 import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { Subscription } from 'rxjs';
 
-interface Entrega { omitidos?: number; id: number; folio: string; inicio: string; fin: string; recibidos: number; noRecibidos: number; }
+interface Entrega { omitidos?: number; id: number; folio: string; fecha: string; registros: number; recibidos: number; noRecibidos: number; }
 interface Validacion { omitidos?: number; previo?: string; esperados: number; recibidos: number; noRecibidos: number; errores: { fila: number | null; campo: string; detalle: string }[]; }
-interface Opciones { disponibles: number; actualizacionesPermitidas: boolean; entregas: Entrega[]; }
+interface Opciones { federal: boolean; disponibles: number; actualizacionesPermitidas: boolean; entregas: Entrega[]; }
 @Component({
     selector: 'app-fiscalias', imports: [ArrastreExcel, FormsModule, DecimalPipe, DatePipe], templateUrl: './fiscalias.html', styleUrls: ['../carga/carga.css', './fiscalias.css']
 })
@@ -77,8 +77,8 @@ export class FiscaliasPage
     readonly pdf = signal<SafeResourceUrl | null>(null);
     private pdfUrl = '';
     readonly errorPdf = signal('');
-    readonly columnasHistorial = [{ campo: 'inicio', nombre: 'Rango de origen' }, { campo: 'folio', nombre: 'Folio' }, { campo: 'recibidos', nombre: 'Recibidas' }, { campo: 'noRecibidos', nombre: 'No recibidas' }] as const;
-    ordenHistorial: 'inicio' | 'folio' | 'recibidos' | 'noRecibidos' = 'inicio';
+    readonly columnasHistorial = [{ campo: 'fecha', nombre: 'Fecha de entrega' }, { campo: 'folio', nombre: 'Folio' }, { campo: 'registros', nombre: 'Registros' }] as const;
+    ordenHistorial: 'fecha' | 'folio' | 'registros' = 'fecha';
     historialDesc = true;
     ordenarHistorial(campo: typeof this.ordenHistorial) {
         this.historialDesc = this.ordenHistorial === campo ? !this.historialDesc : false;

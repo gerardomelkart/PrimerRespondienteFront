@@ -24,7 +24,7 @@
             </tr></thead>
             <tbody>@for(f of visibles(); track f.folio) {
                 <tr><td>{{f.fecha | date:'dd/MM/yyyy HH:mm':'-0600'}}</td><td>{{f.usuario}}</td><td>{{f.alcance}}</td>
-                <td>{{f.inicio.slice(0,10).split('-').reverse().join('/')}} al {{f.fin.slice(0,10).split('-').reverse().join('/')}}</td>
+                @if (!fiscalia()) { <td>{{f.inicio.slice(0,10).split('-').reverse().join('/')}} al {{f.fin.slice(0,10).split('-').reverse().join('/')}}</td> }
                 <td>{{f.folio}}</td><td>{{f.registros}}</td><td><button class="secundario" (click)="abrir(f)">Ver acuse</button></td></tr>
             }</tbody>
         </table></div>

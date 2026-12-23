@@ -1,0 +1,9 @@
+.formatos { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,20rem),1fr)); gap: 1rem; margin: 1.5rem 0; }
+.formatos > div { display: flex; gap: .9rem; align-items: center; background: #f5f6f8; border-radius: 8px; padding: 1.1rem; }
+.formatos i { color: #691c32; background: #f3e8ec; padding: .8rem; border-radius: 8px; font-size: 1.2rem; }
+.formatos span { display: block; color: #535e6a; margin-top: .3rem; }
+.selector.arrastrando { background: #eff7f4; border-color: #22594d; }
+.totales div { background: #f5f6f8; padding: 1rem; border-radius: 6px; color: #535e6a; }
+.totales strong { display: block; color: #691c32; font-size: 1.45rem; margin-top: .35rem; }
+.detalle th:last-child { width: 36%; }
+@media (max-width: 600px) { .acciones > button { width: 100%; } }

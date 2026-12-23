@@ -1,0 +1,106 @@
+<section class="tarjeta" aria-labelledby="titulo-historico-fiscalia">
+    <h2 id="titulo-historico-fiscalia">Carga histórica de Fiscalías</h2>
+    @if (error()) { <p class="aviso" role="alert">{{ error() }}</p> }
+    @if (revision(); as r) {
+        <p class="archivo"><strong>{{ federal() ? 'Fiscalía General de la República' : 'Fiscalías estatales' }}</strong>
+            @if (archivo(); as f) { · {{ f.name }} }
+        </p>
+        @if (guardado()) {
+            <p class="exito" role="status"><i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+                Histórico confirmado. Se integraron {{ r.nuevas | number }} respuestas.
+            </p>
+        } @else {
+            <p class="aviso">Vista previa sin confirmar. Si sales de esta sección, se descartará la carga.</p>
+        }
+        <div class="totales">
+            @for (item of [['Filas del archivo',r.total],['Respuestas nuevas',r.nuevas],['Pendientes',r.pendientes],
+                ['Ya respondidas',r.existentes],['Sin integrar',r.excluidas]]; track $index) {
+                <div>{{ item[0] }}<strong>{{ item[1] | number }}</strong></div>
+            }
+        </div>
+        @if (r.transferencias) {
+            <p>{{ r.transferencias | number }} detenciones pasan a seguimiento estatal por incompetencia de fuero de la FGR.</p>
+        }
+        @if (guardado()) {
+            @if (r.folios.length) { <p class="archivo">Folios de entrega · {{ r.folios.join(', ') }}</p> }
+            <div class="acciones"><button class="secundario" (click)="reiniciar()">Preparar otra carga</button></div>
+        } @else {
+            <p>Las filas pendientes quedan disponibles en la plantilla de la fiscalía. Se conservan las respuestas anteriores de ambos históricos.</p>
+            @if (r.advertencias) { <p class="aviso">{{ r.advertencias | number }} filas tienen advertencias. Consulta el detalle antes de confirmar.</p> }
+            @if (r.detalle.length) {
+                <aside class="detalle">
+                    <h3>Filas por revisar</h3>
+                    <div class="filtros">
+                        <label>Resultado
+                            <select [value]="filtro()" (change)="filtro.set($any($event.target).value); pagina.set(0)">
+                                <option value="">Todos los casos por revisar</option>
+                                @for (categoria of categorias(); track categoria) {
+                                    <option [value]="categoria">{{ categoria === 'Nueva' ? 'Incompetencia de fuero' : categoria }}</option>
+                                }
+                            </select>
+                        </label>
+                        <label>Buscar por entidad, folio o fila
+                            <input type="search" [value]="buscar()" (input)="buscar.set($any($event.target).value); pagina.set(0)">
+                        </label>
+                    </div>
+                    <p>{{ filtradas().length | number }} resultados. El Excel incluye todas las filas del archivo.</p>
+                    <div class="tabla-scroll">
+                        <table>
+                            <thead><tr><th>Entidad</th><th>Fila original</th><th>Folio RND</th><th>Resultado</th><th>Detalle</th></tr></thead>
+                            <tbody>
+                                @for (d of filtradas().slice(pagina()*tamano,(pagina()+1)*tamano); track $index) {
+                                    <tr><td>{{ d.entidad || d.archivo }}</td><td>{{ d.fila }}</td><td>{{ d.folio || 'Sin folio' }}</td>
+                                        <td>{{ d.resultado }}</td><td>{{ d.motivo }}</td></tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                    @if (paginas() > 1) {
+                        <nav class="acciones" aria-label="Páginas del detalle">
+                            <button class="secundario" [disabled]="!pagina()" (click)="pagina.set(pagina()-1)">Anterior</button>
+                            <span>Página {{ pagina()+1 }} de {{ paginas() }}</span>
+                            <button class="secundario" [disabled]="pagina()+1 >= paginas()" (click)="pagina.set(pagina()+1)">Siguiente</button>
+                        </nav>
+                    }
+                </aside>
+            }
+            @if (r.nuevas || r.asignaciones) {
+                <label class="aceptar">
+                    <input type="checkbox" [checked]="acepta()" (change)="acepta.set($any($event.target).checked)" [disabled]="!!accion()">
+                    Revisé los resultados y autorizo integrar {{ r.nuevas | number }} respuestas y habilitar {{ r.asignaciones + r.transferencias | number }} seguimientos nuevos.
+                </label>
+            } @else {
+                <p class="aviso">No hay información nueva que guardar. Descarga el detalle para revisar los resultados.</p>
+            }
+            <div class="acciones">
+                <button class="secundario" [disabled]="!!accion()" (click)="reiniciar()">Descartar</button>
+                <button class="secundario" [disabled]="!!accion()" (click)="enviar('excel')"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Descargar detalle en Excel</button>
+                @if (r.nuevas || r.asignaciones) {
+                    <button class="primario" [disabled]="!acepta() || !!accion()" (click)="enviar('confirmar')">Confirmar histórico</button>
+                }
+            </div>
+        }
+    } @else {
+        <p class="muted">Carga un histórico a la vez. Cada respuesta se vincula con la detención confirmada de Primer Respondiente.</p>
+        <div class="formatos">
+            <div><i class="fa-solid fa-file-zipper" aria-hidden="true"></i><div><strong>Fiscalías estatales</strong><span>ZIP con los 32 archivos de Excel, uno por entidad.</span></div></div>
+            <div><i class="fa-solid fa-file-excel" aria-hidden="true"></i><div><strong>Fiscalía General de la República</strong><span>Excel nacional acumulado con corte al 15 de noviembre de 2026.</span></div></div>
+        </div>
+        <div class="selector" [arrastreExcel]="!accion()" (archivoSoltado)="seleccionar($event)" (avisoArrastre)="error.set($event)">
+            <i class="fa-solid" [class.fa-cloud-arrow-up]="!archivo()" [class.fa-file-circle-check]="!!archivo()" aria-hidden="true"></i>
+            <strong class="archivo">{{ archivo()?.name || 'Arrastra aquí el archivo histórico' }}</strong>
+            <span>{{ archivo() ? (federal() ? 'Histórico federal' : 'Histórico estatal') : 'Formato .zip o .xlsx' }} · Hasta {{ maximoBytes()/1000000 | number }} MB</span>
+            <input type="file" #selector hidden accept=".zip,.xlsx" (change)="seleccionar(selector.files?.item(0)); selector.value = ''">
+            <button class="secundario" [disabled]="!!accion()" (click)="selector.click()">{{ archivo() ? 'Cambiar archivo' : 'Seleccionar archivo' }}</button>
+        </div>
+        <div class="acciones">
+            <button class="primario" [disabled]="!archivo() || !!accion()" (click)="enviar('validar')">Validar archivo</button>
+        </div>
+    }
+    @if (accion()) {
+        <div role="status" class="progreso">
+            {{ accion() === 'validar' ? 'Revisando las detenciones y las respuestas…' : accion() === 'excel' ? 'Preparando el Excel…' : 'Guardando el histórico…' }}
+            <progress aria-label="Proceso en curso"></progress>
+        </div>
+    }
+</section>
